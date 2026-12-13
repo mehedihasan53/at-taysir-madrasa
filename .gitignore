@@ -1,0 +1,36 @@
+node_modules/
+.next/
+.vercel/
+
+# Keep local environment files private; only checked-in templates are allowed.
+.env*
+!.env.example
+!.env.test.example
+
+# Firebase service-account and private-key files.
+*firebase-adminsdk*.json
+*service-account*.json
+*service_account*.json
+*serviceAccount*.json
+*ServiceAccount*.json
+*Service_Account*.json
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+
+# Local database backups and dumps.
+backups/
+database-backups/
+*.dump
+*.backup
+*.bak
+*.sql.gz
+*backup*.sql
+*dump*.sql
+
+__pycache__/
+*.pyc
+playwright-report/
+test-results/

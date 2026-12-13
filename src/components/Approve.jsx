@@ -1,0 +1,3 @@
+'use client';
+import {L} from '@/components/Locale';
+import {useState} from 'react';import {useRouter} from 'next/navigation';export default function Approve({uid}){const [msg,setMsg]=useState(''),[busy,setBusy]=useState(false);const router=useRouter();return <><button className="btn p" disabled={busy} onClick={async()=>{setBusy(true);try{const r=await fetch('/api/approve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid})});if(!r.ok)throw Error((await r.json()).error);router.refresh()}catch(e){setMsg(e.message)}finally{setBusy(false)}}}><L text={"অনুমোদন করুন"}/></button>{msg&&<p role="alert"><L text={msg}/></p>}</>}

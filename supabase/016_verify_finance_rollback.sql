@@ -1,0 +1,41 @@
+-- Run after 015 on a test project. Synthetic records are rolled back.
+begin;
+do $$
+declare token text:=gen_random_uuid()::text; a text; t text; c uuid; y uuid; s uuid; e uuid; f uuid; i uuid; p uuid; r uuid:=gen_random_uuid(); b jsonb; inv jsonb; pay jsonb; cash uuid; st jsonb;
+begin
+ if has_function_privilege('anon','public.manage_madrasa_finance(text,text,jsonb)','EXECUTE') or has_function_privilege('authenticated','public.manage_madrasa_finance(text,text,jsonb)','EXECUTE') or has_table_privilege('authenticated','public.finance_invoice_balances','SELECT') or has_table_privilege('service_role','public.payments','INSERT') then raise exception 'Unsafe privilege';end if;
+ select firebase_uid into a from public.users where role in ('admin','super_admin') and status='active' limit 1;
+ if a is null then a:='test-admin-'||token;insert into public.users(firebase_uid,email,role,status) values(a,a||'@example.invalid','admin','active');end if;
+ t:='test-teacher-'||token;insert into public.users(firebase_uid,email,role,status) values(t,t||'@example.invalid','teacher','active');
+ insert into public.classes(code,name,sort_order) values('test-'||token,'Synthetic finance class',(select coalesce(max(sort_order),0)+1 from public.classes)) returning id into c;
+ insert into public.academic_years(name,start_date,end_date) values('test-'||token,'2099-01-01','2099-12-31') returning id into y;
+ st:='{"name":"Synthetic student","father":"Test","mother":"Test","guardian_phone":"+8801712345678","address":"Test","birth_date":"2018-01-01","admission_date":"2026-01-01","status":"active"}';
+ s:=public.save_madrasa_student(a,null,null,st,jsonb_build_object('class_id',c,'academic_year_id',y,'roll',1),null);
+ select id into e from public.enrollments where student_id=s and academic_year_id=y;
+ select id into f from public.fee_types where code='monthly' and status='active';
+ inv:=jsonb_build_object('year_id',y,'class_id',c,'fee_type_id',f,'amount','500.00','period','2099-01','enrollment_ids',jsonb_build_array(e));
+ begin perform public.manage_madrasa_finance(t,'invoice',inv);raise exception 'Teacher can bill';exception when insufficient_privilege then null;end;
+ perform public.manage_madrasa_finance(a,'rate',inv);
+ b:=public.manage_madrasa_finance(a,'invoice',inv);if (b->>'created')::int<>1 then raise exception 'Invoice missing';end if;
+ b:=public.manage_madrasa_finance(a,'invoice',inv);if (b->>'skipped')::int<>1 then raise exception 'Invoice duplicated';end if;
+ select id into i from public.invoices where enrollment_id=e and status='open';
+ pay:=jsonb_build_object('invoice_id',i,'amount','200.25','method','cash','request_id',r);
+ b:=public.manage_madrasa_finance(a,'payment',pay);p:=(b->>'id')::uuid;
+ b:=public.manage_madrasa_finance(a,'payment',pay);if (b->>'id')::uuid<>p or (select count(*) from public.payments where invoice_id=i)<>1 then raise exception 'Duplicate payment';end if;
+ if not exists(select 1 from public.finance_invoice_balances where id=i and paid=200.25 and balance=299.75) then raise exception 'Incorrect balance';end if;
+ begin perform public.manage_madrasa_finance(a,'payment',pay||jsonb_build_object('amount','300','request_id',gen_random_uuid()));raise exception 'Overpaid';exception when check_violation then null;end;
+ begin perform public.manage_madrasa_finance(a,'payment',pay||jsonb_build_object('amount','1'));raise exception 'Changed duplicate request';exception when unique_violation then null;end;
+ begin perform public.manage_madrasa_finance(a,'void_invoice',jsonb_build_object('id',i,'reason','Test reason'));raise exception 'Paid invoice voided';exception when check_violation then null;end;
+ perform public.manage_madrasa_finance(a,'void_payment',jsonb_build_object('id',p,'reason','Test correction'));
+ if not exists(select 1 from public.finance_invoice_balances where id=i and paid=0 and balance=500) then raise exception 'Void balance not restored';end if;
+ perform public.manage_madrasa_finance(a,'void_invoice',jsonb_build_object('id',i,'reason','Test correction'));
+ perform public.manage_madrasa_finance(a,'invoice',inv||jsonb_build_object('amount','550'));
+ if (select count(*) from public.invoices where enrollment_id=e)<>2 or not exists(select 1 from public.invoices where id=i and status='void') then raise exception 'History not preserved';end if;
+ b:=public.manage_madrasa_finance(a,'cash',jsonb_build_object('request_id',gen_random_uuid(),'kind','expense','category','Test','description','Synthetic expense','amount','100','method','cash'));cash:=(b->>'id')::uuid;
+ perform public.manage_madrasa_finance(a,'void_cash',jsonb_build_object('id',cash,'reason','Test correction'));
+ if not exists(select 1 from public.cash_entries where id=cash and status='void') or not exists(select 1 from public.audit_logs where action='finance.payment' and target=p::text) then raise exception 'Audit/history missing';end if;
+ b:=public.madrasa_finance_summary(a,(now() at time zone 'Asia/Dhaka')::date,(now() at time zone 'Asia/Dhaka')::date);
+ if b->>'net' is null then raise exception 'Summary missing';end if;
+ raise notice 'Finance rollback verification passed';
+end $$;
+rollback;

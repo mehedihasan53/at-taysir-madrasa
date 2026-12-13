@@ -1,0 +1,17 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {waPhone,noticeInput,campaignInput,noticeRecipientRows,feeRecipientRows,templatePayload,waLink,singleLine} from '../src/lib/communication-policy.mjs';
+const id='12345678-1234-1234-1234-123456789abc',id2='22345678-1234-1234-1234-123456789abc',student={id,phone:'8801766522844',name:'Test Student'};
+test('Bangla digits and Bangladesh local number normalize',()=>assert.equal(waPhone('০১৭৬৬৫২২৮৪৪'),'8801766522844'));
+test('International formatted phone normalizes',()=>assert.equal(waPhone('+880 1766-522844'),'8801766522844'));
+test('Invalid phone rejected',()=>{for(const v of ['abc','123','+00123','https://abc'])assert.equal(waPhone(v),null)});
+test('notice text validation and trim',()=>assert.deepEqual(noticeInput({action:'create',title:' test ',body:' body '}),{action:'create',data:{title:'test',body:'body',title_en:'',body_en:''}}));
+test('empty or oversized notice rejected',()=>{assert.equal(noticeInput({action:'create',title:' ',body:'test'}),null);assert.equal(noticeInput({action:'create',title:'x',body:'x'.repeat(4001)}),null)});
+test('notice mutations require version and UUID',()=>{assert.equal(noticeInput({action:'publish',id}),null);assert.ok(noticeInput({action:'publish',id,version:'2026-01-01T00:00:00Z'}));assert.equal(noticeInput({action:'delete',id}),null)});
+test('fee month and class are validated',()=>{assert.ok(campaignInput({kind:'fee',month:'2026-12',class_id:id}));assert.equal(campaignInput({kind:'fee',month:'2026-13'}),null);assert.equal(campaignInput({kind:'fee',month:'2026-12',class_id:'bad'}),null)});
+test('notice campaign requires published notice identifier shape',()=>{assert.ok(campaignInput({kind:'notice',notice_id:id}));assert.equal(campaignInput({kind:'notice',notice_id:'bad'}),null)});
+test('notice deduplicates shared guardian numbers',()=>{const rows=noticeRecipientRows([student,{...student,id:id2}],{title:'Notice',body:'Hello\nworld'});assert.equal(rows.length,1);assert.deepEqual(rows[0].parameters,['Notice','Hello world']);});
+test('fees distinguish siblings and omit paid students',()=>{const rows=feeRecipientRows([student,{...student,id:id2}],new Map([[id,{monthly:50050,canteen:2050}],[id2,{monthly:0,canteen:0}]]),'2026-12');assert.equal(rows.length,1);assert.deepEqual(rows[0].parameters,['Test Student','2026-12','500.50','20.50']);});
+test('fee records remain individual for shared numbers',()=>assert.equal(feeRecipientRows([student,{...student,id:id2}],new Map([[id,{monthly:100,canteen:0}],[id2,{monthly:100,canteen:0}]]),'2026-12').length,2));
+test('template API payload contains named approved template and positional values',()=>{const p=templatePayload({phone:student.phone,parameters:['Title','Body']},'madrasa_notice','bn');assert.equal(p.to,student.phone);assert.equal(p.type,'template');assert.equal(p.template.components[0].parameters[1].text,'Body');});
+test('invalid template parameters and names fail closed',()=>{for(const p of [['A',''],['A','x\ny'],['A','x'.repeat(900)],['A']])assert.equal(templatePayload({phone:student.phone,parameters:p},'notice','bn'),null);assert.equal(templatePayload({phone:student.phone,parameters:['A','B']},'bad/name','bn'),null)});
+test('manual WhatsApp link encodes user message',()=>assert.equal(new URL(waLink(student.phone,'a & b\nবাংলা')).searchParams.get('text'),'a & b\nবাংলা'));
+test('template variables collapse newlines and whitespace',()=>assert.equal(singleLine(' A\n\t B  C '),'A B C'));

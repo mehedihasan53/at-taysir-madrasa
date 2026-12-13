@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validateCanteen,monthValue,rollValue,canteenRequestKey} from '../src/lib/canteen-policy.mjs';
+const id='12345678-1234-1234-1234-123456789abc',request='12345678-1234-1234-1234-123456789abd';const charge=(d={})=>({action:'charge',data:{enrollment_id:id,request_id:request,amount:'20',...d}});
+test('canteen Bengali amount and optional note',()=>assert.deepEqual(validateCanteen(charge({amount:'২০.৫',note:' বিস্কুট '})),{action:'charge',data:{enrollment_id:id,request_id:request,amount:'20.50',note:'বিস্কুট'}}));
+test('canteen blank description',()=>assert.equal(validateCanteen(charge()).data.note,''));
+for(const amount of ['0','-10','2.999','1e3','10000000000','abc'])test('reject amount '+amount,()=>assert.equal(validateCanteen(charge({amount})),null));
+test('reject invalid enrollment or request',()=>{assert.equal(validateCanteen(charge({enrollment_id:'name'})),null);assert.equal(validateCanteen(charge({request_id:undefined})),null);});
+test('reject long or control description',()=>{assert.equal(validateCanteen(charge({note:'a'.repeat(201)})),null);assert.equal(validateCanteen(charge({note:'a\n'})),null);assert.equal(validateCanteen(charge({note:'a\nb'})),null);});
+test('client cannot submit actor, role or backdated charge',()=>{const v=validateCanteen(charge({purchased_on:'2020-01-01',actor:'admin',role:'admin'}));assert.deepEqual(Object.keys(v.data).sort(),['amount','enrollment_id','note','request_id']);});
+test('void reason is required',()=>{assert.equal(validateCanteen({action:'void_charge',data:{id,reason:' '}}),null);assert.deepEqual(validateCanteen({action:'void_charge',data:{id,reason:' ভুল এন্ট্রি '}}),{action:'void_charge',data:{id,reason:'ভুল এন্ট্রি'}});});
+test('unknown action rejected',()=>assert.equal(validateCanteen({action:'delete',data:{id}}),null));
+test('month defaults and Bengali digits',()=>{assert.equal(monthValue('২০২৬-১১','2026-12-12'),'2026-11');for(const m of ['2027-01','2026-13','x',''])assert.equal(monthValue(m,'2026-12-12'),'2026-12');});
+test('roll normalization',()=>{assert.equal(rollValue('০০১২'),12);for(const r of ['0','-1','1.5','a','100000'])assert.equal(rollValue(r),null);});
+test('retry key separated by enrollment',()=>assert.notEqual(canteenRequestKey(id),canteenRequestKey(request)));

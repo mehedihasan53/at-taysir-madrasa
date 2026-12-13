@@ -1,0 +1,2 @@
+import 'server-only';import {getApps,initializeApp,cert} from 'firebase-admin/app';import {getAuth} from 'firebase-admin/auth';
+export function adminAuth(){const {FIREBASE_PROJECT_ID:projectId,FIREBASE_CLIENT_EMAIL:clientEmail,FIREBASE_PRIVATE_KEY:key}=process.env;if(!projectId||!clientEmail||!key)throw new Error('Firebase Admin configuration missing');return getAuth(getApps()[0]||initializeApp({credential:cert({projectId,clientEmail,privateKey:key.replace(/\\n/g,'\n')})}))}

@@ -1,0 +1,22 @@
+{
+  ".gitignore": "86811d0d5dd245889f822c0d03f9b56f542102334e5d13460b93839a251d7c2d",
+  "dist/assets/html2canvas.esm-QH1iLAAe.js": "061c08e50c0dc57b8d5e6531f0b8237a52a68b233260d49ab2f2c2906ad112c4",
+  "dist/assets/index-C-H2mJaE.js": "dfab962e8d5a8c252692a15bf1ae5df75cc352888a34f00778ba429ec1091030",
+  "dist/assets/index-DRyEmFcL.css": "6388bd47dcd58009aba6d01e66cae08491f413795723d4c23b0c6735b9f79e7e",
+  "dist/assets/index.es-BaY_xSmp.js": "386b220e54b7dcf6f51c2b02623f335ac48241135468c9d5aefc4398fc737f2f",
+  "dist/assets/jspdf.es.min-B0yKTkoq.js": "0c0e9843eb6789d7c105742f715e328baa1508c14100d36ab6d2127a4759fa50",
+  "dist/assets/purify.es-CAi2OJFm.js": "8e143ee7bcdf076d62676183aacc62568c9adb8042c57d4fef7d62e1ca7c345a",
+  "dist/index.html": "51d42423942ca5bf6763353568a86e2d703828fcbed4a0622639830a6df771c3",
+  "index.html": "c2c49c52b4f060ea7b7f2783bec6de821a73fec44acc2de99f3c2c23d50c2f2c",
+  "package-lock.json": "d1ac4629c7d47b2ffa2c39c066e4d38a5b7896e6bdd2c54e92560c585824faa1",
+  "package.json": "b280be57fd2d7347d45657eaea7e1e3c8cf65eb891ee1a3e31d81916a5c14f41",
+  "README.txt": "6c8d15f0198373f48b6f16a80c3f9f30905ef199a655349a9c6a5359410c5ee0",
+  "src/App.css": "592631b46276d870f32658984debd4de7ac39fb8f42c31f0270859d9510f8f59",
+  "src/App.jsx": "9e87fcde393bda5c5e53f2afe9570b0aadea87bdef2fbee6359c85f80b86e448",
+  "src/components/ExamForm.jsx": "d1d146ec59e9d3f96499cb6b9e1794b82feef1cebf9333c14d1f91f925c0da28",
+  "src/components/ResultSheet.jsx": "b881a18ac54ad6a4d7dea9a0ecfbcb5d0bfa4a575d86293c73430ee8dbb69613",
+  "src/data/madrasahData.js": "c7beadeb388b64d5a919025b9de80d94d671be4c86f42c2d195c9c9191389bb3",
+  "src/main.jsx": "08b57e83a459040118ddc2f402cba96307d126e64c3b952fd6843ef3be03c6be",
+  "src/utils/calculations.js": "b1d0b609b38263da2221d190beb0eef191ccd07acea7abb85a480e141d4df966",
+  "vite.config.js": "cc7bbf633fb8eca24dee5c645027f8741d1a79e8ae84734965bf21cb3cc406ea"
+}

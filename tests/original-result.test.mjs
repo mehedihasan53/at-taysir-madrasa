@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {SUBJECTS_BY_CLASS, GRADING_SCALE, EXAM_OPTIONS} from '../reference/result-generator/src/data/madrasahData.js';
+import {calculateGrade, calculateResult, parseMark} from '../reference/result-generator/src/utils/calculations.js';
+import {originalResultHtml} from '../src/lib/original-result-html.mjs';
+import {canPerformResultAction} from '../src/lib/result-policy.mjs';
+import config from '../next.config.mjs';
+const base=new URL('../',import.meta.url),read=p=>readFileSync(new URL(p,base)),hash=b=>createHash('sha256').update(b).digest('hex');
+test('supplied original source and dist are byte-identical to archived manifest',()=>{const manifest=JSON.parse(read('reference/result-generator.sha256.json'));for(const [p,h] of Object.entries(manifest))assert.equal(hash(read('reference/result-generator/'+p)),h,p);});
+test('served assets identical to original build; only HTML asset prefix differs',()=>{assert.equal(originalResultHtml,read('reference/result-generator/dist/index.html').toString().replaceAll('/assets/','/result-generator/assets/'));const manifest=JSON.parse(read('reference/result-generator.sha256.json'));for(const [p,h] of Object.entries(manifest))if(p.startsWith('dist/assets/'))assert.equal(hash(read('public/result-generator/'+p.slice(5))),h,p);});
+test('all seven original class subject lists, four exam choices and grade bands preserved',()=>{assert.deepEqual(Object.values(SUBJECTS_BY_CLASS).map(x=>x.length),[7,6,6,6,7,7,7]);assert.equal(EXAM_OPTIONS.length,4);assert.deepEqual(GRADING_SCALE.map(g=>[g.minimum,g.grade,g.points]),[[80,'A+',5],[70,'A',4],[60,'A-',3.5],[50,'B',3],[40,'C',2],[33,'D',1],[0,'F',0]]);});
+test('original grade boundaries and Bengali input unchanged',()=>{assert.equal(parseMark('৮০'),80);for(const b of GRADING_SCALE){assert.equal(calculateGrade(b.minimum).grade,b.grade);assert.equal(calculateGrade(b.maximum).grade,b.grade);}});
+test('original GPA and totals, including failed subject forcing zero GPA',()=>{const s=['বাংলা','গণিত'];const r=calculateResult(s,{'বাংলা':{obtained:'৮০',maximum:'৯০'},'গণিত':{obtained:'৭০'}});assert.equal(r.totalMarks,150);assert.equal(r.averageMarks,75);assert.equal(r.gpa,4.5);assert.equal(r.rows[0].maximum,90);assert.equal(r.rows[1].maximum,70);assert.equal(calculateResult(s,{'বাংলা':{obtained:'১০০'},'গণিত':{obtained:'৩২'}}).gpa,0);});
+test('teachers can publish but cannot change exam or grading setup; other roles denied',()=>{for(const role of ['teacher','admin','super_admin'])assert.equal(canPerformResultAction(role,'publish'),true);for(const action of ['subject','scale','exam','exam_subject','activate'])assert.equal(canPerformResultAction('teacher',action),false);for(const role of ['student','guardian',null])assert.equal(canPerformResultAction(role,'publish'),false);});
+test('frame restriction overridden only for authenticated original route',async()=>{const headers=await config.headers();assert.equal(headers.find(x=>x.source==='/:path*'&&x.headers.some(h=>h.key==='X-Frame-Options')).headers[0].value,'DENY');const frame=headers.find(x=>x.source==='/dashboard/results/original');assert.equal(frame.headers.find(h=>h.key==='X-Frame-Options').value,'SAMEORIGIN');assert.match(frame.headers.find(h=>h.key==='Content-Security-Policy').value,/frame-ancestors 'self'/);});

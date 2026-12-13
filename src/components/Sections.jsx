@@ -1,0 +1,13 @@
+import {publicNotices} from '@/lib/communication-data';
+import {PublicNoticeCards} from './CommunicationUI';
+import {L} from '@/components/Locale';
+import Link from 'next/link';
+import {departments,notices,photos,address} from '../data/content';
+import DirectorCard from './DirectorCard';
+export function Admission(){return <div className="admission-panel"><div><span className="pill"><L text={"ভর্তি চলছে"}/></span><h2><L text={"ভর্তি সংক্রান্ত তথ্য"}/></h2><p><L text={"আবাসিক, অনাবাসিক ও ডে-কেয়ার। বালক ও বালিকা শাখা। ভর্তি প্রক্রিয়া, ফি ও প্রয়োজনীয় কাগজপত্র জানতে সরাসরি যোগাযোগ করুন।"}/></p></div><a className="btn p" href="tel:01766522844"><L text={"ভর্তির জন্য ফোন করুন"}/></a></div>}
+export function DepartmentGrid(){return <div className="grid g3">{departments.map((name,i)=><article className="card department" key={name}><span className="number">{(i+1).toLocaleString('bn-BD')}</span><h3><L text={name}/></h3>{i===4&&<p><L text={"শিশু শ্রেণী থেকে ৫ম শ্রেণী পর্যন্ত"}/></p>}</article>)}</div>}
+export function TeacherGrid(){return <div className="grid g3"><DirectorCard/><div className="card empty"><L text={"অন্যান্য শিক্ষকদের তথ্য ও ছবি পরে প্রকাশ করা হবে।"}/></div></div>}
+export async function NoticeGrid({limit=50}){return <PublicNoticeCards data={await publicNotices(limit)}/>;}
+export function GalleryGrid(){return photos.length?<div className="grid g3">{photos.map(photo=><figure className="card" key={photo.id}><img className="gallery-img" src={photo.src} alt={photo.alt} loading="lazy"/><figcaption>{photo.alt}</figcaption></figure>)}</div>:<div className="grid g3">{['মাদ্রাসা প্রাঙ্গণ','শ্রেণিকক্ষ','শিক্ষা কার্যক্রম'].map(label=><div className="gallery-placeholder" key={label}><span aria-hidden="true">▧</span><b><L text={label}/></b><small><L text={"ছবি পরে যোগ হবে"}/></small></div>)}</div>}
+export function ContactInfo(){return <div className="two"><div className="card"><h3><L text={"সরাসরি যোগাযোগ"}/></h3><p><L text={"পরিচালক: হাফেজ মোঃ আব্বাস দেওয়ান"}/></p><p><a href="tel:01766522844"><L text={"০১৭৬৬৫২২৮৪৪"}/></a></p><p><L text={address}/></p></div><div className="card location-card"><h3><L text={"আমাদের ঠিকানা"}/></h3><p><L text={address}/></p><a className="btn o" target="_blank" rel="noopener noreferrer" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address)}><L text={"ম্যাপে ঠিকানা খুঁজুন ↗"}/></a></div></div>}
+export function HomeSection({title,to,children,alt=false}){return <section className={'sec '+(alt?'alt':'')}><div className="w"><div className="section-heading"><h2><L text={title}/></h2>{to&&<Link href={to}><L text={"বিস্তারিত দেখুন →"}/></Link>}</div>{children}</div></section>}

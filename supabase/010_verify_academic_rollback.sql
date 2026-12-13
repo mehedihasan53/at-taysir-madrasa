@@ -1,0 +1,40 @@
+-- Optional integration test after 009. Synthetic records; always rollback.
+begin;
+do $$
+declare a text; t text:='test-teacher-'||gen_random_uuid(); tid uuid; c1 uuid; c2 uuid; y1 uuid; y2 uuid; s1 uuid; s2 uuid; e1 uuid; e2 uuid; v1 timestamptz; v2 timestamptz; cv timestamptz; yv timestamptz; body jsonb; pr jsonb; max_sort integer; token text:=gen_random_uuid()::text; n integer; begin
+ if has_function_privilege('anon','public.promote_madrasa_class(text,jsonb)','EXECUTE') or has_function_privilege('authenticated','public.save_madrasa_academic(text,text,uuid,timestamptz,jsonb)','EXECUTE') then raise exception 'Browser has write privilege'; end if;
+ select firebase_uid into a from public.users where status='active' and role in ('admin','super_admin') limit 1;
+ if a is null then a:='test-admin-'||token; insert into public.users(firebase_uid,email,role,status) values(a,a||'@example.invalid','admin','active');end if;
+ insert into public.users(firebase_uid,email,role,status) values(t,t||'@example.invalid','teacher','active');
+ body:=jsonb_build_object('name','Synthetic teacher','status','active','firebase_uid',t,'joining_date','2026-01-01');
+ begin perform public.save_madrasa_academic(t,'teachers',null,null,body);raise exception 'Teacher write accepted';exception when insufficient_privilege then null;end;
+ tid:=public.save_madrasa_academic(a,'teachers',null,null,body);
+ begin perform public.save_madrasa_academic(a,'teachers',null,null,body);raise exception 'Duplicate teacher account accepted';exception when unique_violation then null;end;
+ select updated_at into v1 from public.teachers where id=tid;
+ if public.set_madrasa_teacher_photo(a,tid,v1,'../bad.jpg') then raise exception 'Invalid path accepted';end if;
+ if not public.set_madrasa_teacher_photo(a,tid,v1,tid::text||'/'||gen_random_uuid()||'.jpg') then raise exception 'Photo update failed';end if;
+ begin perform public.save_madrasa_academic(a,'teachers',tid,v1,body);raise exception 'Stale teacher update accepted';exception when serialization_failure then null;end;
+ select coalesce(max(sort_order),0)+1 into max_sort from public.classes;
+ c1:=public.save_madrasa_academic(a,'classes',null,null,jsonb_build_object('name','Test source','code','t1-'||token,'sort_order',max_sort,'status','active'));
+ c2:=public.save_madrasa_academic(a,'classes',null,null,jsonb_build_object('name','Test target','code','t2-'||token,'sort_order',max_sort+1,'status','active'));
+ y1:=public.save_madrasa_academic(a,'years',null,null,jsonb_build_object('name','test-y1-'||token,'start_date','2090-01-01','end_date','2090-12-31','status','active'));
+ y2:=public.save_madrasa_academic(a,'years',null,null,jsonb_build_object('name','test-y2-'||token,'start_date','2091-01-01','end_date','2091-12-31','status','active'));
+ body:='{"name":"Synthetic student","father":"Test","mother":"Test","guardian_phone":"+8801712345678","address":"Test","birth_date":"2018-01-01","admission_date":"2026-01-01","status":"active"}';
+ s1:=public.save_madrasa_student(a,null,null,body,jsonb_build_object('class_id',c1,'academic_year_id',y1,'roll',1),null);
+ s2:=public.save_madrasa_student(a,null,null,body,jsonb_build_object('class_id',c1,'academic_year_id',y1,'roll',2),null);
+ select id into e1 from public.enrollments where student_id=s1;select id into e2 from public.enrollments where student_id=s2;
+ select updated_at into v1 from public.students where id=s1;select updated_at into v2 from public.students where id=s2;
+ select updated_at into cv from public.classes where id=c1;
+ begin perform public.save_madrasa_academic(a,'classes',c1,cv,jsonb_build_object('name','Test source','code','t1-'||token,'sort_order',max_sort,'status','inactive'));raise exception 'Active class deactivated';exception when check_violation then null;end;
+ select updated_at into yv from public.academic_years where id=y1;
+ begin perform public.save_madrasa_academic(a,'years',y1,yv,jsonb_build_object('name','Test year','start_date','2090-02-01','end_date','2090-12-31','status','active'));raise exception 'Historical dates changed';exception when check_violation then null;end;
+ pr:=jsonb_build_object('source_year',y1,'source_class',c1,'target_year',y2,'target_class',c2,'rows',jsonb_build_array(jsonb_build_object('id',e1,'version',v1,'roll',1),jsonb_build_object('id',e2,'version',v2,'roll',1)));
+ begin perform public.promote_madrasa_class(a,pr);raise exception 'Duplicate roll accepted';exception when unique_violation then null;end;
+ if exists(select 1 from public.enrollments where academic_year_id=y2) then raise exception 'Partial promotion not rolled back';end if;
+ pr:=jsonb_set(pr,'{rows,1,roll}','2');n:=public.promote_madrasa_class(a,pr);
+ if n<>2 or (select count(*) from public.enrollments where student_id in(s1,s2))<>4 or (select roll from public.enrollments where id=e1)<>1 then raise exception 'History lost';end if;
+ begin perform public.promote_madrasa_class(a,pr);raise exception 'Repeated promotion accepted';exception when serialization_failure or unique_violation then null;end;
+ if (select count(*) from public.audit_logs where action='student_promoted' and target in(s1::text,s2::text))<>2 then raise exception 'Promotion audit missing';end if;
+ raise notice 'Academic tests passed: roles, teacher link, photo path, version, class/year guards, atomic promotion and history';
+end $$;
+rollback;

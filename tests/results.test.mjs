@@ -1,0 +1,27 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {canEnterMarks,canManageResults,decimal,parseBands,validateSetup,validateMarks,calculateResults} from '../src/lib/result-policy.mjs';import {translate} from '../src/lib/i18n.mjs';
+const a='10000000-0000-4000-8000-000000000001',b='10000000-0000-4000-8000-000000000002',c='10000000-0000-4000-8000-000000000003',d='10000000-0000-4000-8000-000000000004';
+const bands=[{label:'A',min_percent:80},{label:'B',min_percent:50},{label:'F',min_percent:0}]; // test fixture, not madrasa rules
+const subjects=[{id:a,maximum_marks:100,pass_marks:40},{id:b,maximum_marks:50,pass_marks:20}];const roster=[{enrollment_id:c,roll:1},{enrollment_id:d,roll:2}];const mark=(enrollment_id,exam_subject_id,score,absent=false)=>({enrollment_id,exam_subject_id,score,absent});const payload={exam_id:a,class_id:b,revision:0,cells:[mark(c,d,0)]};
+test('teacher can enter but cannot configure exam setup',()=>{assert.equal(canEnterMarks('teacher'),true);assert.equal(canManageResults('teacher'),false);assert.equal(canManageResults('admin'),true);assert.equal(canEnterMarks('student'),false)});
+test('decimal supports Bengali digits',()=>assert.equal(decimal('৯৯.২৫'),99.25));
+test('reject empty, negative, exponent, precision, cap',()=>{for(const x of ['',-1,'1e2','2.001',101,NaN,null])assert.equal(decimal(x,100),null)});
+test('zero score remains zero',()=>assert.equal(decimal('0'),0));
+test('scale sorts thresholds',()=>assert.equal(parseBands([bands[2],bands[0],bands[1]])[0].label,'A'));
+test('scale requires zero and unique thresholds',()=>{assert.equal(parseBands(bands.slice(0,2)),null);assert.equal(parseBands([...bands,bands[0]]),null)});
+test('scale rejects invalid point',()=>assert.equal(parseBands([{label:'A',min_percent:80,grade_point:-1},bands[2]]),null));
+test('publish needs explicit approval',()=>{assert.equal(validateSetup({action:'publish',exam_id:a}),null);assert.equal(validateSetup({action:'publish',exam_id:a,confirmed_rules:true}).data.confirmed_rules,true)});
+test('exam subject validates pass/max',()=>{const p={action:'exam_subject',exam_id:a,class_id:b,subject_id:c,maximum:'৫০',pass:'২০'};assert.equal(validateSetup(p).data.maximum,50);assert.equal(validateSetup({...p,pass:51}),null)});
+test('valid zero cell accepted',()=>assert.equal(validateMarks(payload).cells[0].score,0));
+test('absent must have null score',()=>{assert.equal(validateMarks({...payload,cells:[mark(c,d,0,true)]}),null);assert.equal(validateMarks({...payload,cells:[mark(c,d,null,true)]}).cells[0].absent,true)});
+test('duplicate mark cells rejected',()=>assert.equal(validateMarks({...payload,cells:[...payload.cells,...payload.cells]}),null));
+test('invalid revision rejected',()=>assert.equal(validateMarks({...payload,revision:-1}),null));
+test('highest mark by class and weighted percentage',()=>{const r=calculateResults(roster,subjects,[mark(c,a,80),mark(c,b,40),mark(d,a,90),mark(d,b,30)],bands);assert.equal(r[0].details[0].highest,90);assert.equal(r[0].details[1].highest,40);assert.equal(r[0].percent,80);assert.equal(r[0].grade,'A');assert.deepEqual(r.map(x=>x.rank),[1,1])});
+test('merit ranks skip a place on tie',()=>{const x={enrollment_id:a,roll:3},r=calculateResults([...roster,x],subjects,[mark(c,a,80),mark(c,b,40),mark(d,a,90),mark(d,b,30),mark(a,a,50),mark(a,b,20)],bands);assert.deepEqual(r.map(x=>x.rank),[1,1,3])});
+test('blank does not count as zero or absent',()=>{const [r]=calculateResults(roster,subjects,[mark(c,a,0)],bands);assert.equal(r.details[0].entered,true);assert.equal(r.details[1].entered,false);assert.equal(r.complete,false);assert.equal(r.rank,null)});
+test('absence fails and is excluded from highest',()=>{const r=calculateResults(roster,subjects,[mark(c,a,null,true),mark(c,b,50),mark(d,a,70),mark(d,b,40)],bands);assert.equal(r[0].complete,true);assert.equal(r[0].passed,false);assert.equal(r[0].details[0].highest,70);assert.equal(r[0].rank,null);assert.equal(r[1].rank,1)});
+test('no entered marks gives no highest value',()=>assert.equal(calculateResults(roster,subjects,[],bands)[0].details[0].highest,null));
+test('failed subject blocks overall grade even high total',()=>{const [r]=calculateResults(roster,subjects,[mark(c,a,100),mark(c,b,19.99)],bands);assert.equal(r.passed,false);assert.equal(r.grade,null)});
+test('grade threshold compares exact values before display rounding',()=>{const [r]=calculateResults(roster,subjects,[mark(c,a,79.99),mark(c,b,40)],bands);assert.equal(r.grade,'B')});
+test('inactive records ignored',()=>assert.equal(calculateResults(roster,subjects,[{...mark(c,a,100),status:'inactive'}],bands)[0].details[0].entered,false));
+test('locale translates static UI, preserves unknown names',()=>{assert.equal(translate('শিক্ষার্থী','en'),'Students');assert.equal(translate('শিক্ষার্থী','bn'),'শিক্ষার্থী');assert.equal(translate('মোঃ করিম','en'),'মোঃ করিম');assert.equal(translate('০১৭৬৬৫২২৮৪৪','en'),'01766522844')});
+test('locale translates result errors and dynamic registration',()=>{assert.equal(translate('Invalid marks.','bn'),'নম্বর সঠিক নয়।');assert.match(translate('আবেদন জমা হয়েছে (teacher)। ইমেইল যাচাই করুন এবং Super Admin-এর অনুমোদনের জন্য অপেক্ষা করুন।','en'),/teacher/)});
