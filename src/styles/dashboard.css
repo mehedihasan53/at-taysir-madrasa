@@ -51,3 +51,9 @@
  .dash-content{padding:16px 12px;gap:14px}
  .dash-panel{padding:14px}
 }
+
+.ui-drawer{margin:0;padding:1rem;border:0;background:var(--dash-sidebar);color:var(--dash-sidebar-ink);width:min(88vw,340px);height:100dvh;max-height:100dvh;overscroll-behavior:contain}
+.ui-drawer::backdrop{background:#041b16a6}
+.ui-drawer .dash-nav{display:grid}
+.drawer-close{display:block;margin-left:auto;padding:8px 14px;min-height:44px;background:transparent;border:1px solid currentColor;border-radius:10px;color:inherit}
+body:has(.ui-drawer[open]){overflow:hidden}
