@@ -76,8 +76,8 @@ export default function Header(){
  },[pathname]);
 
  return <>
-  <div className="bar"><L text="ভর্তি চলছে —"/> <a href="tel:01766522844"><L text="০১৭৬৬৫২২৮৪৪"/></a></div>
-  <header className="nav" onKeyDown={event=>{if(event.key==='Escape')setOpen(false)}}>
+  <a className="public-skip" href="#public-main"><B bn="মূল অংশে যান" en="Skip to content"/></a>
+  <header className="nav" onKeyDown={event=>{if(event.key==='Escape'){const group=event.target.closest('details');if(group?.open){group.open=false;group.querySelector('summary').focus()}else if(open){setOpen(false);event.currentTarget.querySelector('.menu-toggle').focus()}}}}>
    <div className="w">
     <Link href="/" className="brand"><Logo/><L text="আত্-তাইসির হিফজ মাদ্রাসা"/></Link>
     <div className="nav-actions">
@@ -86,7 +86,19 @@ export default function Header(){
      <LocalElement as="button" className="icon-btn menu-toggle" aria-expanded={open} aria-controls="main-nav" aria-label={open?'মেনু বন্ধ করুন':'মেনু খুলুন'} onClick={()=>setOpen(!open)}>{open?'✕':'☰'}</LocalElement>
     </div>
      <LocalElement as="nav" id="main-nav" className={'nav-links '+(open?'is-open':'')} aria-label="প্রধান নেভিগেশন">
-     {navigation.map(item=><Link key={item.path} href={item.path} aria-current={pathname===item.path?'page':undefined} className={'l'+(pathname===item.path?' on':'')}><L text={item.label}/></Link>)}
+     {[0,[1,4,6],[2,3],5,7,8].map((entry,index)=>{
+       const item=id=>{
+        const {path,label}=navigation[id];
+        return <Link key={path} href={path} aria-current={pathname===path?'page':undefined}
+          onClick={e=>{const group=e.currentTarget.closest('details');if(group)group.open=false;setOpen(false)}}
+          className={'l'+(pathname===path?' on':'')}><L text={label}/></Link>
+       };
+       if(!Array.isArray(entry))return item(entry);
+       return <details key={index} className="nav-group" name="sections" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}}>
+        <summary>{index===1?<B bn="পরিচিতি" en="About"/>:<B bn="শিক্ষা" en="Academics"/>}</summary>
+        <div>{entry.map(item)}</div>
+       </details>
+     })}
      {sessionStatus==='authenticated'&&<>
       <Link className="btn o" href="/dashboard"><B bn="ড্যাশবোর্ড" en="Dashboard"/></Link>
       <Logout/>

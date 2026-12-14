@@ -1,5 +1,5 @@
 import {L} from '@/components/Locale';
-import {Admission,DepartmentGrid,HomeNoticeSection,HomeGallerySection,ContactInfo,HomeSection} from "../components/Sections";
+import {DepartmentGrid,HomeNoticeSection,HomeGallerySection,ContactInfo,HomeSection} from "../components/Sections";
 import Logo from "../components/Logo";
 import DirectorCard from "../components/DirectorCard";
 import Link from 'next/link';
@@ -19,8 +19,7 @@ export default function Home() {
 <div className="card stat"><b><L text={"বালক ও বালিকা"}/></b><span><L text={"আলাদা শাখা"}/></span></div><div className="card stat"><b><L text={"নুরানী বোর্ড"}/></b><span><L text={"তালিমুল কুরআন, চট্টগ্রাম"}/></span></div></div></section>
 <section className="sec"><div className="w two"><div><h2><L text={"আমাদের পরিচিতি"}/></h2>
 <p><L text={"আত্-তাইসির হিফজ মাদ্রাসা ২০২৪ সালে আশুলিয়ায় প্রতিষ্ঠিত। নূরানী, নাজেরা ও হিফজ বিভাগে বালক ও বালিকা শাখায় আবাসিক, অনাবাসিক ও ডে-কেয়ার সুবিধা রয়েছে।"}/></p>
-<div className="acts"><Link className="btn p" href="/about"><L text={"বিস্তারিত পরিচিতি"}/></Link><Link className="btn" href="/departments" style={{"border": "1.5px solid #0B5345", "color": "var(--g)"}}><L text={"বিভাগসমূহ দেখুন"}/></Link></div></div><DirectorCard /></div></section>
-<HomeSection title="ভর্তি" ><Admission/></HomeSection>
+<div className="acts"><Link className="btn p" href="/about"><L text={"বিস্তারিত পরিচিতি"}/></Link><Link className="btn o" href="/departments"><L text={"বিভাগসমূহ দেখুন"}/></Link></div></div><DirectorCard /></div></section>
 <HomeSection title="আমাদের বিভাগসমূহ" to="/departments" alt><DepartmentGrid/></HomeSection>
 <HomeNoticeSection/>
 <HomeGallerySection/>
