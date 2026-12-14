@@ -68,7 +68,7 @@ export default function AuthFrame({mode, children}) {
           <p><B bn={isRegister ? 'আবেদন করতে নিচের তথ্যগুলো পূরণ করুন।' : isReset ? 'আপনার অ্যাকাউন্টের ইমেইল লিখুন।' : 'আপনার অ্যাকাউন্টে প্রবেশ করতে তথ্য দিন।'} en={isRegister ? 'Complete the details below to submit your application.' : isReset ? 'Enter the email address for your account.' : 'Enter your details to securely access your account.'}/></p>
         </div>
         {children}
-        <p className="auth-secure-note"><span aria-hidden="true">⌑</span><B bn="আপনার তথ্য নিরাপদ সংযোগে সুরক্ষিত থাকে" en="Your information is protected by a secure connection"/></p>
+        <p className="auth-secure-note"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><B bn="আপনার তথ্য নিরাপদ সংযোগে সুরক্ষিত থাকে" en="Your information is protected by a secure connection"/></p>
         <footer className="auth-form-footer"><L text="আত্-তাইসির হিফজ মাদ্রাসা"/><span aria-hidden="true">·</span><B bn="শিক্ষা ও সেবায় নিয়োজিত" en="Dedicated to learning and service"/></footer>
       </section>
     </div>

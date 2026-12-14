@@ -57,3 +57,8 @@
 .ui-drawer .dash-nav{display:grid}
 .drawer-close{display:block;margin-left:auto;padding:8px 14px;min-height:44px;background:transparent;border:1px solid currentColor;border-radius:10px;color:inherit}
 body:has(.ui-drawer[open]){overflow:hidden}
+
+.loading-fields,.loading-rows{display:grid;gap:12px;margin-block:20px}
+.loading-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.loading-rows .dash-skeleton{height:48px}
+.loading-fields .dash-skeleton{height:76px}
