@@ -83,9 +83,9 @@ export default function Header(){
     <div className="nav-actions">
      <LanguageToggle/>
      <ThemeToggle className="icon-btn theme-toggle"/>
-     <LocalElement as="button" className="icon-btn menu-toggle" aria-expanded={open} aria-controls="main-nav" aria-label="মেনু" onClick={()=>setOpen(!open)}>{open?'✕':'☰'}</LocalElement>
+     <LocalElement as="button" className="icon-btn menu-toggle" aria-expanded={open} aria-controls="main-nav" aria-label={open?'মেনু বন্ধ করুন':'মেনু খুলুন'} onClick={()=>setOpen(!open)}>{open?'✕':'☰'}</LocalElement>
     </div>
-    <nav id="main-nav" className={'nav-links '+(open?'is-open':'')}>
+     <LocalElement as="nav" id="main-nav" className={'nav-links '+(open?'is-open':'')} aria-label="প্রধান নেভিগেশন">
      {navigation.map(item=><Link key={item.path} href={item.path} aria-current={pathname===item.path?'page':undefined} className={'l'+(pathname===item.path?' on':'')}><L text={item.label}/></Link>)}
      {sessionStatus==='authenticated'&&<>
       <Link className="btn o" href="/dashboard"><B bn="ড্যাশবোর্ড" en="Dashboard"/></Link>
@@ -96,7 +96,7 @@ export default function Header(){
       <Link className="btn p" href="/register"><B bn="নিবন্ধন" en="Registration"/></Link>
      </>}
      {sessionStatus==='unavailable'&&<span role="status"><B bn="সেশন যাচাই করা যাচ্ছে না" en="Unable to verify session"/></span>}
-    </nav>
+    </LocalElement>
    </div>
   </header>
  </>;
