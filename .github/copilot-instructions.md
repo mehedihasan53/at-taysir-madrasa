@@ -8,3 +8,11 @@
 - Never force-push, rewrite remote history, or overwrite existing work. Stop and report conflicts or missing GitHub permissions rather than bypassing them.
 - Do not push when relevant tests or production builds fail.
 - Follow existing repository instructions, including `AGENTS.md`, and consult the installed Next.js documentation before changing Next.js APIs.
+
+## Ongoing development workflow
+
+- Complete routine implementation, debugging, browser checks, tests, and builds independently; ask for help only when credentials, platform permissions, destructive data changes, or critical security decisions block progress.
+- For authentication UI changes, preserve Firebase and server-session security, database permissions, existing roles, and the At-Taysir Islamic visual identity.
+- Verify authentication screens in light and dark themes at mobile, tablet, and desktop sizes; confirm desktop viewport fit and mobile scrolling before considering responsive work complete.
+- Communicate progress and results in Bengali. Do not claim real account flows work unless they were exercised with authorized test credentials.
+- After reviewing changes and passing relevant tests/builds, stage only intended safe files, create a Conventional Commit, and push to `origin/main` when the repository permits. Never stage secrets, force-push, or deploy to production without explicit approval.
