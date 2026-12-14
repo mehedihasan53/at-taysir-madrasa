@@ -6,6 +6,7 @@ import Link from 'next/link';
 import AuthFrame,{AuthField,AuthIcon,GoogleMark} from '@/components/AuthFrame';
 import {browserLocalPersistence,browserSessionPersistence,onAuthStateChanged,setPersistence,signInWithEmailAndPassword,signInWithPopup,GoogleAuthProvider,signOut} from 'firebase/auth';
 import {clientAuth} from '@/lib/firebase-client';
+import {createServerSession} from '@/lib/session-client.mjs';
 function loginErrorMessage(error){
  if(error.message==='limited')return 'অনেকবার চেষ্টা করা হয়েছে। পরে আবার চেষ্টা করুন।';
  if(error.message==='unavailable')return 'সার্ভার বা ডাটাবেস এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পর চেষ্টা করুন।';
@@ -27,17 +28,6 @@ export default function Login(){
   catch{setError('মনে রাখার সেটিং সংরক্ষণ করা যায়নি।');return}
   rememberRef.current=value;setRemember(value);setError('');
  }
- async function openSession(user,rememberMe){
-  const request=async()=>fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:await user.getIdToken(true),rememberMe})});
-  let r;
-  try{r=await request()}catch{throw new Error('network')}
-  let result;
-  try{result=await r.json()}catch{throw new Error('server')}
-  if(r.ok&&result.refresh){
-   try{r=await request();result=await r.json()}catch{throw new Error('network')}
-  }
-  if(!r.ok||result.ok!==true)throw new Error(r.status===403?'denied':r.status===503?'unavailable':r.status===429?'limited':'server');
- }
  useEffect(()=>{
   let savedRemember=false;
   try{savedRemember=localStorage.getItem('madrasa-remember-me')==='true'}
@@ -49,7 +39,7 @@ export default function Login(){
     if(!user||manualLogin.current||restoreAttempted.current)return;
     restoreAttempted.current=true;
     setBusy(true);setError('');
-    openSession(user,rememberRef.current).then(()=>location.assign('/dashboard')).catch(async e=>{
+    createServerSession(user,rememberRef.current).then(()=>location.assign('/dashboard')).catch(async e=>{
      if(!['network','unavailable'].includes(e.message))await signOut(auth).catch(()=>{});
      setError(loginErrorMessage(e));
     }).finally(()=>setBusy(false));
@@ -62,7 +52,7 @@ export default function Login(){
    auth=clientAuth();
    await setPersistence(auth,rememberRef.current?browserLocalPersistence:browserSessionPersistence);
    const {user}=method==='google'?await signInWithPopup(auth,new GoogleAuthProvider()):await signInWithEmailAndPassword(auth,data.get('email'),data.get('password'));
-   await openSession(user,rememberRef.current);location.assign('/dashboard');
+   await createServerSession(user,rememberRef.current);location.assign('/dashboard');
   }catch(e){if(auth)await signOut(auth).catch(()=>{});setError(loginErrorMessage(e));}
   finally{manualLogin.current=false;setBusy(false)}
  }

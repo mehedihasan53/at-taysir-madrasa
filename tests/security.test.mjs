@@ -17,9 +17,11 @@ test('login and registration forms never submit credentials in a GET URL',()=>{
 test('auth redesign preserves Firebase flows and registration role values',()=>{
  const login=readFileSync(new URL('../src/app/login/page.jsx',import.meta.url),'utf8');
  const registration=readFileSync(new URL('../src/app/register/page.jsx',import.meta.url),'utf8');
+ const sessionClient=readFileSync(new URL('../src/lib/session-client.mjs',import.meta.url),'utf8');
  assert.match(login,/signInWithEmailAndPassword/);
  assert.match(login,/signInWithPopup/);
- assert.match(login,/fetch\('\/api\/session'/);
+ assert.match(login,/createServerSession/);
+ assert.match(sessionClient,/fetch\('\/api\/session'/);
  assert.match(login,/location\.assign\('\/dashboard'\)/);
  assert.match(registration,/createUserWithEmailAndPassword/);
  assert.match(registration,/fetch\('\/api\/register'/);
@@ -30,15 +32,30 @@ test('remember me uses Firebase persistence and resumes only through server sess
  const login=readFileSync(new URL('../src/app/login/page.jsx',import.meta.url),'utf8');
  const logout=readFileSync(new URL('../src/components/Logout.jsx',import.meta.url),'utf8');
  const session=readFileSync(new URL('../src/app/api/session/route.js',import.meta.url),'utf8');
+ const sessionClient=readFileSync(new URL('../src/lib/session-client.mjs',import.meta.url),'utf8');
  assert.match(login,/browserLocalPersistence/);
  assert.match(login,/browserSessionPersistence/);
  assert.match(login,/setPersistence\(auth,rememberRef\.current\?/);
  assert.match(login,/localStorage\.setItem\('madrasa-remember-me'/);
  assert.match(login,/onAuthStateChanged/);
- assert.match(login,/fetch\('\/api\/session'/);
+ assert.match(sessionClient,/rememberMe: rememberMe === true/);
  assert.match(session,/\.\.\.\(rememberMe\?\{maxAge:28800\}:\{\}\)/);
  assert.match(session,/rememberMe!=='boolean'/);
  assert.match(logout,/signOut\(clientAuth\(\)\)/);
+});
+test('public navigation follows validated server sessions and can restore cookies',()=>{
+ const header=readFileSync(new URL('../src/components/Header.jsx',import.meta.url),'utf8');
+ const session=readFileSync(new URL('../src/app/api/session/route.js',import.meta.url),'utf8');
+ assert.match(header,/onAuthStateChanged/);
+ assert.match(header,/readServerSession/);
+ assert.match(header,/createServerSession/);
+ assert.match(header,/sessionStatus==='authenticated'/);
+ assert.match(header,/href="\/dashboard"/);
+ assert.match(header,/sessionStatus==='anonymous'/);
+ assert.match(header,/href="\/register"/);
+ assert.match(session,/export async function GET/);
+ assert.match(session,/sessionUser\(req\.cookies\.get\('madrasa_session'\)\?\.value\)/);
+ assert.match(session,/authenticated:Boolean\(user\)/);
 });
 test('password reset is a localized POST flow with generic account confirmation',()=>{
  const reset=readFileSync(new URL('../src/app/reset-password/page.jsx',import.meta.url),'utf8');

@@ -2,12 +2,18 @@ import {rateAllowed,readSmallJson} from '@/lib/security';
 import {NextResponse} from 'next/server';
 import {adminAuth} from '@/lib/firebase-admin';
 import {insertUser,findUser,db,checked} from '@/lib/db';
-import {isOwner,activeUser,sameOrigin} from '@/lib/access';
+import {isOwner,activeUser,sameOrigin,sessionUser} from '@/lib/access';
 import {sessionFingerprint} from '@/lib/session-policy.mjs';
 import {recentLogin} from '@/lib/policy.mjs';
 export const runtime='nodejs';
 const fail=(error,status)=>NextResponse.json({error},{status});
 const options={httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/'};
+export async function GET(req){
+ try{
+  const user=await sessionUser(req.cookies.get('madrasa_session')?.value);
+  return NextResponse.json({ok:true,authenticated:Boolean(user)},{headers:{'Cache-Control':'private, no-store'}});
+ }catch{return NextResponse.json({error:'Authentication service unavailable'},{status:503,headers:{'Cache-Control':'private, no-store'}});}
+}
 export async function POST(req){
  try{
   if(!sameOrigin(req))return fail('Forbidden',403);
