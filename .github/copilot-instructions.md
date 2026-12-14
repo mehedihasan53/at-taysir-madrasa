@@ -13,6 +13,7 @@
 
 - Complete routine implementation, debugging, browser checks, tests, and builds independently; ask for help only when credentials, platform permissions, destructive data changes, or critical security decisions block progress.
 - For authentication UI changes, preserve Firebase and server-session security, database permissions, existing roles, and the At-Taysir Islamic visual identity.
+- Keep authentication pages centered and single-column with a shared, subtle Islamic-pattern backdrop; avoid split-screen panels and decorative clutter.
 - Verify authentication screens in light and dark themes at mobile, tablet, and desktop sizes; confirm desktop viewport fit and mobile scrolling before considering responsive work complete.
 - Communicate progress and results in Bengali. Do not claim real account flows work unless they were exercised with authorized test credentials.
 - After reviewing changes and passing relevant tests/builds, stage only intended safe files, create a Conventional Commit, and push to `origin/main` when the repository permits. Never stage secrets, force-push, or deploy to production without explicit approval.

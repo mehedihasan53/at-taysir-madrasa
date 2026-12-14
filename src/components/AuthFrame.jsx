@@ -51,38 +51,26 @@ export default function AuthFrame({mode, children}) {
   const {pick} = useLocale();
 
   return <main className="auth-page">
-    <section className="auth-brand-panel" aria-label={pick('আত্-তাইসির হিফজ মাদ্রাসা','At-Taysir Hifz Madrasa')}>
-      <div className="auth-brand-top">
-        <Link href="/" className="auth-brand-link">
-          <Logo/>
-          <span><strong><L text="আত্-তাইসির হিফজ মাদ্রাসা"/></strong><small><B bn="আশুলিয়া, ঢাকা" en="Ashulia, Dhaka"/></small></span>
-        </Link>
-      </div>
-      <div className="auth-brand-copy">
-        <span className="auth-eyebrow"><span aria-hidden="true"/> <B bn="জ্ঞান · আদব · আমল" en="Knowledge · Character · Practice"/></span>
-        <h1><B bn="ইলমের আলোয় গড়ি আগামীর পথ" en="A brighter path through knowledge"/></h1>
-        <p><B bn="আত্-তাইসির হিফজ মাদ্রাসার নিরাপদ ব্যবস্থাপনা পোর্টালে স্বাগতম।" en="Welcome to the secure management portal of At-Taysir Hifz Madrasa."/></p>
-        <div className="auth-brand-note"><span className="auth-note-mark" aria-hidden="true">✦</span><span><B bn="বিশ্বাস, যত্ন ও শিক্ষার একসাথে পথচলা" en="Learning together with trust and care"/></span></div>
-      </div>
-      <div className="auth-arch-stage" aria-hidden="true"><div className="auth-arch-outline"/><div className="auth-arch-inner"><Logo/><span>التيسير حفظ مدرسة</span></div></div>
-      <div className="auth-brand-footer"><span>© <L text="আত্-তাইসির হিফজ মাদ্রাসা"/></span><span><B bn="নুরানী · নাজেরা · হিফজ" en="Noorani · Nazera · Hifz"/></span></div>
-    </section>
-
-    <section className="auth-form-panel">
+    <div className="auth-layout">
       <div className="auth-toolbar">
         <Link className="auth-home-link" href="/"><AuthIcon name="arrow"/><span><B bn="ওয়েবসাইট" en="Website"/></span></Link>
         <div className="auth-toolbar-actions"><LanguageToggle/><ThemeToggle className="auth-theme-toggle"/></div>
       </div>
-      <div className="auth-content">
+
+      <section className="auth-card" aria-label={pick('আত্-তাইসির হিফজ মাদ্রাসা','At-Taysir Hifz Madrasa')}>
+        <Link href="/" className="auth-brand-link">
+          <span className="auth-brand-mark"><Logo/></span>
+          <span><strong><L text="আত্-তাইসির হিফজ মাদ্রাসা"/></strong><small><B bn="আশুলিয়া, ঢাকা" en="Ashulia, Dhaka"/></small></span>
+        </Link>
         <div className="auth-card-heading">
           <span className="auth-card-kicker"><B bn={isRegister ? 'নতুন অ্যাকাউন্ট' : isReset ? 'পাসওয়ার্ড পুনরুদ্ধার' : 'আপনার অ্যাকাউন্ট'} en={isRegister ? 'NEW ACCOUNT' : isReset ? 'PASSWORD RECOVERY' : 'YOUR ACCOUNT'}/></span>
-          <h2><B bn={isRegister ? 'রেজিস্ট্রেশন' : isReset ? 'পাসওয়ার্ড রিসেট' : 'লগইন'} en={isRegister ? 'Registration' : isReset ? 'Reset password' : 'Sign in'}/></h2>
+          <h1><B bn={isRegister ? 'রেজিস্ট্রেশন' : isReset ? 'পাসওয়ার্ড রিসেট' : 'লগইন'} en={isRegister ? 'Registration' : isReset ? 'Reset password' : 'Sign in'}/></h1>
           <p><B bn={isRegister ? 'আবেদন করতে নিচের তথ্যগুলো পূরণ করুন।' : isReset ? 'আপনার অ্যাকাউন্টের ইমেইল লিখুন।' : 'আপনার অ্যাকাউন্টে প্রবেশ করতে তথ্য দিন।'} en={isRegister ? 'Complete the details below to submit your application.' : isReset ? 'Enter the email address for your account.' : 'Enter your details to securely access your account.'}/></p>
         </div>
         {children}
         <p className="auth-secure-note"><span aria-hidden="true">⌑</span><B bn="আপনার তথ্য নিরাপদ সংযোগে সুরক্ষিত থাকে" en="Your information is protected by a secure connection"/></p>
-      </div>
-      <footer className="auth-form-footer"><L text="আত্-তাইসির হিফজ মাদ্রাসা"/><span aria-hidden="true">·</span><B bn="শিক্ষা ও সেবায় নিয়োজিত" en="Dedicated to learning and service"/></footer>
-    </section>
+        <footer className="auth-form-footer"><L text="আত্-তাইসির হিফজ মাদ্রাসা"/><span aria-hidden="true">·</span><B bn="শিক্ষা ও সেবায় নিয়োজিত" en="Dedicated to learning and service"/></footer>
+      </section>
+    </div>
   </main>;
 }
