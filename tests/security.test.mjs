@@ -14,3 +14,15 @@ test('login and registration forms never submit credentials in a GET URL',()=>{
  assert.match(login,/<form method="post"/);
  assert.match(registration,/<form method="post"/);
 });
+test('auth redesign preserves Firebase flows and registration role values',()=>{
+ const login=readFileSync(new URL('../src/app/login/page.jsx',import.meta.url),'utf8');
+ const registration=readFileSync(new URL('../src/app/register/page.jsx',import.meta.url),'utf8');
+ assert.match(login,/signInWithEmailAndPassword/);
+ assert.match(login,/signInWithPopup/);
+ assert.match(login,/fetch\('\/api\/session'/);
+ assert.match(login,/location\.assign\('\/dashboard'\)/);
+ assert.match(registration,/createUserWithEmailAndPassword/);
+ assert.match(registration,/fetch\('\/api\/register'/);
+ assert.deepEqual([...registration.matchAll(/<option value="([^"]+)"/g)].map(([,value])=>value),['teacher','admin']);
+ assert.match(registration,/minLength=\{8\}/);
+});

@@ -1,8 +1,9 @@
 'use client';
-import {L} from '@/components/Locale';
+import {B,L} from '@/components/Locale';
 
 import {useState} from 'react';
-import Link from 'next/link';import {LanguageToggle} from '@/components/Locale';
+import Link from 'next/link';
+import AuthFrame,{AuthField,AuthIcon,GoogleMark} from '@/components/AuthFrame';
 import {signInWithEmailAndPassword,signInWithPopup,GoogleAuthProvider,signOut,sendPasswordResetEmail} from 'firebase/auth';
 import {clientAuth} from '@/lib/firebase-client';
 function loginErrorMessage(error){
@@ -33,5 +34,14 @@ export default function Login(){
   }catch(e){if(auth)await signOut(auth).catch(()=>{});setError(loginErrorMessage(e));}
   finally{setBusy(false)}
  }
- return <main className="w sec"><div className="auth-language"><LanguageToggle/></div><form method="post" className="card auth-form" onSubmit={e=>{e.preventDefault();login('email',new FormData(e.currentTarget))}}><h1><L text={"লগইন"}/></h1><label><L text={"ইমেইল"}/><input name="email" type="email" autoComplete="username" required disabled={busy}/></label><label><L text={"পাসওয়ার্ড"}/><input name="password" type="password" autoComplete="current-password" required disabled={busy}/></label>{error&&<p role="alert"><L text={error}/></p>}{notice&&<p role="status"><L text={notice}/></p>}<button type="button" className="btn o" disabled={busy} onClick={e=>reset(e.currentTarget.form)}><L text={"পাসওয়ার্ড ভুলে গেছেন?"}/></button><button className="btn p" disabled={busy}><L text={busy?'অপেক্ষা করুন…':'লগইন'}/></button><button type="button" className="btn o" disabled={busy} onClick={()=>login('google')}><L text={"Google দিয়ে লগইন"}/></button><Link href="/register"><L text={"নতুন অ্যাকাউন্টের আবেদন করুন"}/></Link><Link href="/"><L text={"ওয়েবসাইটে ফিরে যান"}/></Link></form></main>
+ return <AuthFrame mode="login"><form method="post" className="auth-form auth-form-login" onSubmit={e=>{e.preventDefault();login('email',new FormData(e.currentTarget))}}>
+  <AuthField id="login-email" label="ইমেইল" icon="mail" name="email" type="email" autoComplete="username" required disabled={busy}/>
+  <AuthField id="login-password" label="পাসওয়ার্ড" icon="lock" name="password" type="password" autoComplete="current-password" required disabled={busy}/>
+  <div className="auth-form-options"><button type="button" className="auth-text-button" disabled={busy} onClick={e=>reset(e.currentTarget.form)}><L text="পাসওয়ার্ড ভুলে গেছেন?"/></button></div>
+  {error&&<p className="auth-feedback auth-feedback-error" role="alert"><L text={error}/></p>}{notice&&<p className="auth-feedback auth-feedback-success" role="status"><L text={notice}/></p>}
+  <button className="auth-submit" disabled={busy}><span><L text={busy?'অপেক্ষা করুন…':'লগইন'}/></span><AuthIcon name="arrow"/></button>
+  <div className="auth-divider"><span><B bn="অথবা" en="OR"/></span></div>
+  <button type="button" className="auth-google-button" disabled={busy} onClick={()=>login('google')}><GoogleMark/><span><L text="Google দিয়ে লগইন"/></span></button>
+  <p className="auth-switch-prompt"><span><B bn="অ্যাকাউন্ট নেই?" en="New to the portal?"/></span> <Link href="/register"><L text="নতুন অ্যাকাউন্টের আবেদন করুন"/></Link></p>
+ </form></AuthFrame>
 }
