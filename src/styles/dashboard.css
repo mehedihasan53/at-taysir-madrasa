@@ -84,14 +84,14 @@ body:has(.ui-drawer[open]){overflow:hidden}
  .dash-profile .locale-toggle,.dash-profile .btn{flex:none}
  .dash-shell .dash-content{padding:16px 12px}
  .dash-shell .dash-panel{padding:16px;min-width:0}
- .dash-content .directory{display:block;width:100%;min-width:0}
+ .dash-shell .dash-content table.directory{display:block;width:100%;min-width:0}
  .directory thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .directory tbody{display:grid;gap:12px}
  .directory tbody tr{display:block;border:1px solid var(--l);border-radius:12px;padding:8px}
- .dash-content .directory td{display:block;white-space:normal;overflow-wrap:anywhere;padding:8px}
+ .dash-shell .dash-content table.directory td{display:block;text-align:start;white-space:normal;overflow-wrap:anywhere;padding:8px}
  .directory .column-title{display:block;color:var(--m);font-size:.82rem;margin-bottom:3px}
  .dash-content :is(.finance-scroll,.dash-table-wrap,.result-scroll){max-width:100%;overflow:auto}
- .dash-content :is(.finance-table,.dash-table:not(.directory)) tr>:first-child{position:sticky;left:0;background:var(--s);max-width:36vw;white-space:normal;overflow-wrap:anywhere;z-index:1}
+ .dash-content :is(.finance-table:not(.directory),.dash-table:not(.directory)) tr>:first-child{position:sticky;left:0;background:var(--s);max-width:36vw;white-space:normal;overflow-wrap:anywhere;z-index:1}
  .task-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr))}
  .task-links :is(button,a){font-size:.92rem;padding:10px;text-align:center}
 }
