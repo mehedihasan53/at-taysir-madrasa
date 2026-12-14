@@ -26,3 +26,26 @@ test('auth redesign preserves Firebase flows and registration role values',()=>{
  assert.deepEqual([...registration.matchAll(/<option value="([^"]+)"/g)].map(([,value])=>value),['teacher','admin']);
  assert.match(registration,/minLength=\{8\}/);
 });
+test('remember me uses Firebase persistence and resumes only through server sessions',()=>{
+ const login=readFileSync(new URL('../src/app/login/page.jsx',import.meta.url),'utf8');
+ const logout=readFileSync(new URL('../src/components/Logout.jsx',import.meta.url),'utf8');
+ const session=readFileSync(new URL('../src/app/api/session/route.js',import.meta.url),'utf8');
+ assert.match(login,/browserLocalPersistence/);
+ assert.match(login,/browserSessionPersistence/);
+ assert.match(login,/setPersistence\(auth,rememberRef\.current\?/);
+ assert.match(login,/localStorage\.setItem\('madrasa-remember-me'/);
+ assert.match(login,/onAuthStateChanged/);
+ assert.match(login,/fetch\('\/api\/session'/);
+ assert.match(session,/\.\.\.\(rememberMe\?\{maxAge:28800\}:\{\}\)/);
+ assert.match(session,/rememberMe!=='boolean'/);
+ assert.match(logout,/signOut\(clientAuth\(\)\)/);
+});
+test('password reset is a localized POST flow with generic account confirmation',()=>{
+ const reset=readFileSync(new URL('../src/app/reset-password/page.jsx',import.meta.url),'utf8');
+ assert.match(reset,/<form method="post"/);
+ assert.match(reset,/sendPasswordResetEmail/);
+ assert.match(reset,/auth\/user-not-found/);
+ assert.match(reset,/genericConfirmation/);
+ assert.match(reset,/href="\/login"/);
+ assert.doesNotMatch(reset,/localStorage|sessionStorage/);
+});

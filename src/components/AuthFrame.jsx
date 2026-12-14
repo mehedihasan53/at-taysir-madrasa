@@ -22,12 +22,13 @@ export function AuthField({id, label, icon, type='text', ...inputProps}) {
   const [visible, setVisible] = useState(false);
   const {pick} = useLocale();
   const password = type === 'password';
+  const {placeholder, placeholderEn, ...fieldProps} = inputProps;
 
   return <div className="auth-field">
     <label htmlFor={id}><L text={label}/></label>
     <span className="auth-input-wrap">
       <AuthIcon name={icon}/>
-      <input id={id} type={password && visible ? 'text' : type} {...inputProps}/>
+      <input id={id} type={password && visible ? 'text' : type} placeholder={placeholder ? pick(placeholder, placeholderEn || placeholder) : undefined} {...fieldProps}/>
       {password && <button className="auth-password-toggle" type="button" aria-label={visible ? pick('পাসওয়ার্ড লুকান','Hide password') : pick('পাসওয়ার্ড দেখান','Show password')} aria-pressed={visible} onClick={() => setVisible(!visible)}>
         <AuthIcon name={visible ? 'eyeOff' : 'eye'}/>
       </button>}
@@ -46,6 +47,7 @@ export function GoogleMark() {
 
 export default function AuthFrame({mode, children}) {
   const isRegister = mode === 'register';
+  const isReset = mode === 'reset';
   const {pick} = useLocale();
 
   return <main className="auth-page">
@@ -73,9 +75,9 @@ export default function AuthFrame({mode, children}) {
       </div>
       <div className="auth-content">
         <div className="auth-card-heading">
-          <span className="auth-card-kicker"><B bn={isRegister ? 'নতুন অ্যাকাউন্ট' : 'আপনার অ্যাকাউন্ট'} en={isRegister ? 'NEW ACCOUNT' : 'YOUR ACCOUNT'}/></span>
-          <h2><L text={isRegister ? 'রেজিস্ট্রেশন' : 'লগইন'}/></h2>
-          <p><B bn={isRegister ? 'আবেদন করতে নিচের তথ্যগুলো পূরণ করুন।' : 'আপনার অ্যাকাউন্টে প্রবেশ করতে তথ্য দিন।'} en={isRegister ? 'Complete the details below to submit your application.' : 'Enter your details to securely access your account.'}/></p>
+          <span className="auth-card-kicker"><B bn={isRegister ? 'নতুন অ্যাকাউন্ট' : isReset ? 'পাসওয়ার্ড পুনরুদ্ধার' : 'আপনার অ্যাকাউন্ট'} en={isRegister ? 'NEW ACCOUNT' : isReset ? 'PASSWORD RECOVERY' : 'YOUR ACCOUNT'}/></span>
+          <h2><B bn={isRegister ? 'রেজিস্ট্রেশন' : isReset ? 'পাসওয়ার্ড রিসেট' : 'লগইন'} en={isRegister ? 'Registration' : isReset ? 'Reset password' : 'Sign in'}/></h2>
+          <p><B bn={isRegister ? 'আবেদন করতে নিচের তথ্যগুলো পূরণ করুন।' : isReset ? 'আপনার অ্যাকাউন্টের ইমেইল লিখুন।' : 'আপনার অ্যাকাউন্টে প্রবেশ করতে তথ্য দিন।'} en={isRegister ? 'Complete the details below to submit your application.' : isReset ? 'Enter the email address for your account.' : 'Enter your details to securely access your account.'}/></p>
         </div>
         {children}
         <p className="auth-secure-note"><span aria-hidden="true">⌑</span><B bn="আপনার তথ্য নিরাপদ সংযোগে সুরক্ষিত থাকে" en="Your information is protected by a secure connection"/></p>

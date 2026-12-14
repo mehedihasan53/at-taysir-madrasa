@@ -11,8 +11,9 @@ const options={httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite
 export async function POST(req){
  try{
   if(!sameOrigin(req))return fail('Forbidden',403);
-  const body=await readSmallJson(req), token=body?.token;
+  const body=await readSmallJson(req), token=body?.token, rememberMe=body?.rememberMe===true;
   if(typeof token!=='string'||!token||token.length>16384)return fail('Invalid token',400);
+  if(body?.rememberMe!==undefined&&typeof body.rememberMe!=='boolean')return fail('Invalid session preference',400);
   const auth=adminAuth();let d;
   try{d=await auth.verifyIdToken(token,true)}catch(e){if(['auth/id-token-expired','auth/id-token-revoked','auth/argument-error','auth/invalid-id-token','auth/user-disabled','auth/user-not-found','auth/invalid-argument'].includes(e.code))return fail('Invalid credentials',401);throw e;}
   if(!await rateAllowed('session',d.uid))return fail('Too many requests',429);
@@ -26,7 +27,7 @@ export async function POST(req){
   if(!await activeUser(d))return await denied('account_denied','Account pending or denied');
   const cookie=await auth.createSessionCookie(token,{expiresIn:28800000});
   if(checked(await db().rpc('open_madrasa_session',{p_uid:d.uid,p_hash:sessionFingerprint(cookie)}))!==true)return fail('Account unavailable',403);
-  const res=NextResponse.json({ok:true});res.cookies.set('madrasa_session',cookie,{...options,maxAge:28800});return res;
+  const res=NextResponse.json({ok:true});res.cookies.set('madrasa_session',cookie,{...options,...(rememberMe?{maxAge:28800}:{})});return res;
  }catch{return fail('Authentication service unavailable',503)}
 }
 export async function DELETE(req){try{if(!sameOrigin(req))return fail('Forbidden',403);const hash=sessionFingerprint(req.cookies.get('madrasa_session')?.value);if(hash)checked(await db().rpc('close_madrasa_session',{p_hash:hash}));const res=NextResponse.json({ok:true});res.cookies.set('madrasa_session','',{...options,maxAge:0});return res;}catch{return fail('Logout service unavailable',503);}}
