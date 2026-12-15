@@ -1,3 +1,4 @@
+import { money } from "@/lib/finance-policy.mjs";
 import { studentActor, fail } from "@/lib/student-api";
 import { db } from "@/lib/db";
 import { rateAllowed, readSmallJson } from "@/lib/security";
@@ -26,6 +27,33 @@ export async function POST(req) {
         return fail("Invalid search", 400);
       return Response.json(await lookup(data), {
         headers: { "Cache-Control": "private, no-store" },
+      });
+    }
+    if (action === "collect") {
+      if (
+        !isUuid(data?.student) ||
+        !isUuid(data.request) ||
+        !money(data.amount) ||
+        !money(data.balance)
+      )
+        return fail("Invalid", 400);
+      const r = await db().rpc("collect_canteen", {
+        p_actor: user.firebase_uid,
+        p_data: {
+          student: data.student,
+          request: data.request,
+          amount: money(data.amount),
+          balance: money(data.balance),
+        },
+      });
+      if (r.error)
+        return fail(
+          "Collection failed",
+          ["23514", "23505"].includes(r.error.code) ? 409 : 503,
+        );
+      return Response.json({
+        ...r.data,
+        student: await lookup({ student: data.student, collection: true }),
       });
     }
     if (!validRequest(action, data)) return fail("Invalid entry", 400);

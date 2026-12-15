@@ -1,4 +1,5 @@
 "use client";
+import CollectDue from "./CollectDue";
 import { useState, useEffect, useRef } from "react";
 import { useLocale } from "./Locale";
 import Lookup, { Identity, posRequest } from "./POSLookup";
@@ -24,7 +25,7 @@ function Editor({ items, categories, onSave }) {
     [status, set] = useState("");
   const item = items.find((i) => i.id === id);
   return (
-    <details className="pos-box">
+    <details open className="pos-box">
       <summary>{p("পণ্য ও দাম ব্যবস্থাপনা", "Manage products & prices")}</summary>
       <select
         aria-label={p("পণ্য", "Product")}
@@ -208,11 +209,11 @@ function ProductSearch({ items, add, name }) {
     </div>
   );
 }
-export default function POS({ actor, products, classes }) {
+export default function POS({ action = "home", actor, products, classes }) {
   const { pick: p } = useLocale();
   const [items, update] = useState(products || []),
     [student, select] = useState(null),
-    [cat, filter] = useState(""),
+
     [cart, change] = useState([]),
     [mode, pay] = useState("credit"),
     [partial, input] = useState(""),
@@ -303,7 +304,7 @@ export default function POS({ actor, products, classes }) {
     ]);
     return true;
   }
-  async function save(stay = false) {
+  async function save() {
     if (lock.current) return;
     const data = pending || {
       request_id: crypto.randomUUID(),
@@ -340,12 +341,12 @@ export default function POS({ actor, products, classes }) {
       hold(null);
       change([]);
       setReceipt({ ...data, ...result });
-      select(stay ? result.profile : null);
+      select(null);
       pay("credit");
       input("");
       via("cash");
       ref("");
-      tell(stay ? "" : "ok");
+      tell("ok");
       requestAnimationFrame(() => search.current?.focus());
     } catch (e) {
       if (["409", "400"].includes(e.message)) {
@@ -358,14 +359,66 @@ export default function POS({ actor, products, classes }) {
       setBusy(false);
     }
   }
+  if (action !== "purchase")
+    return (
+      <div className="pos pos-simple">
+        <header>
+          {action !== "home" && (
+            <a href="/dashboard/canteen">← {p("ক্যান্টিন", "Canteen")}</a>
+          )}
+          <h1>
+            {action === "collect"
+              ? p("বকেয়া আদায়", "Receive due payment")
+              : action === "manage"
+                ? p("ব্যবস্থাপনা", "Management")
+                : p("ক্যান্টিন", "Canteen")}
+          </h1>
+        </header>
+        {action === "collect" ? (
+          <CollectDue classes={classes} actor={actor} />
+        ) : action === "manage" ? (
+          <>
+            {products ? (
+              <Editor
+                items={items}
+                categories={groups}
+                onSave={(row) => {
+
+                  update([row, ...items.filter((i) => i.id !== row.id)]);
+                }}
+              />
+            ) : (
+              p("ক্যাটালগ পাওয়া যায়নি", "Catalog unavailable")
+            )}
+            <a href={ledger}>
+              {p("পুরোনো খতিয়ান ও সংশোধন", "Ledger and corrections")}
+            </a>
+          </>
+        ) : (
+          <>
+            <nav className="pos-menu">
+              <a href="?action=purchase">
+                {p("নতুন কেনাকাটা", "Add new purchase")} →
+              </a>
+              <a href="?action=collect">
+                {p("বকেয়া আদায়", "Receive due payment")} →
+              </a>
+              <a href="/dashboard/canteen/report">
+                {p("বকেয়া তালিকা ও PDF", "Outstanding dues & PDF reports")} →
+              </a>
+            </nav>
+            <a href="?action=manage">
+              {p("পণ্য ও সেটিংস", "Products & settings")}
+            </a>
+          </>
+        )}
+      </div>
+    );
   return (
     <div className="pos">
       <header>
-        <h1>{p("ক্যান্টিন", "Canteen")}</h1>
-        <a href={ledger}>{p("খতিয়ান ও আদায়", "Ledger & collections")}</a>
-        <a href="/dashboard/canteen/report">
-          {p("ক্লাসের বকেয়া", "Class dues")}
-        </a>
+        <a href="/dashboard/canteen">← {p("ক্যান্টিন", "Canteen")}</a>
+        <h1>{p("নতুন কেনাকাটা", "New purchase")}</h1>
       </header>
       {receipt && (
         <details className="pos-box pos-ticket">
@@ -436,19 +489,6 @@ export default function POS({ actor, products, classes }) {
                 <strong>
                   {p("আগের বকেয়া", "Previous due")} ৳{student.balance}
                 </strong>
-                <a href={"/dashboard/students/" + student.student_id}>
-                  {p("প্রোফাইল", "Profile")}
-                </a>
-                <a href={ledger + "/" + student.student_id}>
-                  {p("আদায়", "Collect")}
-                </a>
-                <a
-                  href={
-                    "/dashboard/canteen/report?student=" + student.student_id
-                  }
-                >
-                  {p("মাসিক বিবরণী", "Statement")}
-                </a>
                 <button
                   onClick={() => {
                     select(null);
@@ -469,7 +509,7 @@ export default function POS({ actor, products, classes }) {
               />
             )}
           </section>
-          {!products ? (
+          {!student ? null : !products ? (
             <p role="alert">
               {p(
                 "ক্যাটালগ পাওয়া যায়নি। সংযোগ ও migration 029 যাচাই করুন।",
@@ -481,39 +521,21 @@ export default function POS({ actor, products, classes }) {
               <div className="pos-layout">
                 <section className="pos-box">
                   <ProductSearch items={available} add={add} name={name} />{" "}
-                  <div className="pos-tabs">
-                    {[
-                      "",
-                      ...groups.filter((g) =>
-                        available.some((i) => i.category === g),
-                      ),
-                    ].map((g) => (
-                      <button
-                        key={g}
-                        aria-pressed={cat === g}
-                        onClick={() => filter(g)}
-                      >
-                        {g ? p(bn[g] || g, g) : p("সব", "All")}
-                      </button>
-                    ))}
-                  </div>
                   {!available.length && (
                     <small>
                       {p(
-                        "নিচে পণ্যের দাম দিয়ে সক্রিয় করুন অথবা নিজে পণ্য লিখুন।",
-                        "Set prices and activate products below or add a custom item.",
+                        "পণ্য ও সেটিংস থেকে দাম দিন অথবা অন্য পণ্য লিখুন।",
+                        "Set prices in Products & settings or add a custom item.",
                       )}
                     </small>
                   )}
                   <div className="pos-products">
-                    {available
-                      .filter((i) => !cat || cat === i.category)
-                      .map((i) => (
-                        <button key={i.id} onClick={() => add(i)}>
-                          {name(i)}
-                          <strong>৳{i.price}</strong>
-                        </button>
-                      ))}
+                    {available.slice(0, 8).map((i) => (
+                      <button key={i.id} onClick={() => add(i)}>
+                        {name(i)}
+                        <strong>৳{i.price}</strong>
+                      </button>
+                    ))}
                   </div>
                   <details>
                     <summary>＋ {p("অন্য পণ্য", "Custom item")}</summary>
@@ -590,7 +612,7 @@ export default function POS({ actor, products, classes }) {
                     {[
                       ["credit", "বাকি", "Credit"],
                       ["partial", "আংশিক", "Partial"],
-                      ["full", "সম্পূর্ণ", "Full"],
+                      ["full", "নগদ", "Cash"],
                     ].map(([v, b, e]) => (
                       <button
                         key={v}
@@ -620,29 +642,32 @@ export default function POS({ actor, products, classes }) {
                     </label>
                   )}
                   {mode !== "credit" && (
-                    <div className="pos-fields">
-                      <select
-                        aria-label={p("মাধ্যম", "Method")}
-                        value={method}
-                        onChange={(e) => via(e.target.value)}
-                      >
-                        {methods.map((m) => (
-                          <option key={m} value={m}>
-                            {p(bn[m], m)}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        aria-label={p("রেফারেন্স", "Reference")}
-                        placeholder={p(
-                          "রেফারেন্স (ঐচ্ছিক)",
-                          "Reference (optional)",
-                        )}
-                        maxLength={120}
-                        value={reference}
-                        onChange={(e) => ref(e.target.value)}
-                      />
-                    </div>
+                    <details>
+                      <summary>{p("অন্যান্য মাধ্যম", "Other methods")}</summary>
+                      <div className="pos-fields">
+                        <select
+                          aria-label={p("মাধ্যম", "Method")}
+                          value={method}
+                          onChange={(e) => via(e.target.value)}
+                        >
+                          {methods.map((m) => (
+                            <option key={m} value={m}>
+                              {p(bn[m], m)}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          aria-label={p("রেফারেন্স", "Reference")}
+                          placeholder={p(
+                            "রেফারেন্স (ঐচ্ছিক)",
+                            "Reference (optional)",
+                          )}
+                          maxLength={120}
+                          value={reference}
+                          onChange={(e) => ref(e.target.value)}
+                        />
+                      </div>
+                    </details>
                   )}
                   <div className="pos-summary" aria-live="polite">
                     <span>{p("আগের বকেয়া", "Previous due")}</span>
@@ -658,29 +683,16 @@ export default function POS({ actor, products, classes }) {
                         : "—"}
                     </strong>
                   </div>
-                  <button
-                    disabled={!valid || stale || busy}
-                    onClick={() => save(true)}
-                  >
-                    {p("বিল সংরক্ষণ", "Save bill")}
-                  </button>
+
                   <button
                     className="pos-primary"
                     disabled={!valid || stale || busy}
                     onClick={() => save()}
                   >
-                    {p("সংরক্ষণ ও পরবর্তী শিক্ষার্থী", "Save & next student")}
+                    {p("সংরক্ষণ করুন", "Save")}
                   </button>
                 </section>
               </div>
-              <Editor
-                items={items}
-                categories={groups}
-                onSave={(row) => {
-                  filter("");
-                  update([row, ...items.filter((i) => i.id !== row.id)]);
-                }}
-              />
             </>
           )}{" "}
         </>

@@ -70,3 +70,31 @@ test("active catalog matches Bengali, English and Banglish", () => {
       ]);
   }
 });
+
+import { period, summarize, feeGroups } from "../src/lib/canteen-report.mjs";
+test("Dhaka midnight, opening, closed history and current dues", () => {
+  const r = period({ month: "2026-02" }, "2026-03-01");
+  assert.equal(r.to, "2026-02-28");
+  assert.equal(period({ from: "2026-02-28", to: "2026-02-01" }), null);
+  const invoices = [
+    {
+      student_id: "a",
+      balance: 0,
+      events: [
+        { amount: 10, at: "2026-01-31T17:59:59Z" },
+        { payment: true, amount: 10, at: "2026-01-31T18:00:00Z" },
+      ],
+    },
+  ];
+  const [row] = summarize(invoices, r, false);
+  assert.deepEqual([row.opening, row.paid, row.closing], [1000, 1000, 0]);
+  assert.equal(summarize(invoices, r, true).length, 0);
+  assert.deepEqual(
+    feeGroups(
+      ["monthly", "exam", "canteen_arrears", "admission", "other"].map(
+        (fee_code, i) => ({ fee_code, balance: i + 1 }),
+      ),
+    ).map((g) => g.total),
+    [300, 100, 200, 900],
+  );
+});

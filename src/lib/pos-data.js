@@ -12,17 +12,19 @@ export async function allRows(query) {
     if (!data.length || rows.length >= result.count) return rows;
   } while (true);
 }
-const directory = () =>
-  db()
+const directory = (collection = false) => {
+  const query = db()
     .from("canteen_student_directory")
     .select(
       "student_id,enrollment_id,student_name,student_code,class_id,class_name,roll,year_name",
       { count: "exact" },
     )
-    .eq("can_charge", true)
+
     .order("roll")
     .order("student_id");
-let cache;
+  return collection ? query : query.eq("can_charge", true);
+};
+const caches = new Map();
 async function photos(rows) {
   if (!rows.length) return [];
   const ids = new Set(
@@ -39,10 +41,12 @@ async function photos(rows) {
   );
   return rows.map((s) => ({ ...s, photo: ids.has(s.student_id) }));
 }
-export async function lookup({ student, classId, q }) {
+export async function lookup({ student, classId, q, collection = false }) {
+  collection = collection === true;
+  let cache = caches.get(collection);
   if (student) {
     const row = checked(
-      await directory().eq("student_id", student).maybeSingle(),
+      await directory(collection).eq("student_id", student).maybeSingle(),
     );
     if (!row) return null;
     const [profile, balance] = await Promise.all([
@@ -51,15 +55,19 @@ export async function lookup({ student, classId, q }) {
     ]);
     return { ...profile[0], balance };
   }
-  if (classId) return allRows(() => directory().eq("class_id", classId));
+  if (classId)
+    return allRows(() => directory(collection).eq("class_id", classId));
   if (!cache || Date.now() > cache.until) {
     const next = {
       until: Date.now() + 20000,
-      index: allRows(directory).then((rows) => rows.map(indexStudent)),
+      index: allRows(() => directory(collection)).then((rows) =>
+        rows.map(indexStudent),
+      ),
     };
     cache = next;
+    caches.set(collection, next);
     next.index.catch(() => {
-      if (cache === next) cache = null;
+      if (caches.get(collection) === next) caches.delete(collection);
     });
   }
   return photos(suggestions(await cache.index, q));

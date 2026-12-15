@@ -270,3 +270,47 @@
     color: black;
   }
 }
+
+.pos-simple {
+  max-width: 680px;
+  margin: 0 auto;
+  width: 100%;
+}
+.pos-menu {
+  display: grid;
+  gap: 12px;
+}
+.pos .pos-menu a {
+  background: var(--s);
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--l);
+  font-size: 1.15rem;
+  text-decoration: none;
+}
+.pos .pos-menu a:first-child {
+  background: var(--gb);
+  color: var(--gt);
+}
+.pos .pos-menu a:hover {
+  border-color: var(--ar);
+}
+.pos .pos-menu a:focus-visible {
+  outline-offset: 2px;
+}
+.pos details summary {
+  cursor: pointer;
+}
+.pos-report .pos-record {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.pos-report svg {
+  width: 52px;
+  height: 52px;
+}
+.pos-report .pos-row label {
+  flex: 1 1 140px;
+}
+.pos-report .pos-row input {
+  width: 100%;
+}

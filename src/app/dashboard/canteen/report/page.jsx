@@ -2,204 +2,124 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/require-admin";
 import { academicLists } from "@/lib/academic-data";
 import { db, checked } from "@/lib/db";
-import { monthValue } from "@/lib/canteen-policy.mjs";
-import { isUuid, bangladeshToday } from "@/lib/student-policy.mjs";
+import { bangladeshToday, isUuid } from "@/lib/student-policy.mjs";
+import { period, summarize } from "@/lib/canteen-report.mjs";
 import { allRows } from "@/lib/pos-data";
 import { cents } from "@/lib/pos.mjs";
-import { B, LocalDate } from "@/components/Locale";
-import { PrintReceipt } from "@/components/FinanceUI";
+import Report from "@/components/CanteenReport";
 import "@/styles/pos.css";
 export const metadata = { title: "ক্যান্টিন হিসাব | Canteen statement" };
-const base = "/dashboard/canteen/report";
 const count = { count: "exact" };
-async function detail(row) {
-  const charges = await allRows(() =>
+async function ledger(student, klass) {
+  const invoices = await allRows(() => {
+    let query = db()
+      .from("canteen_student_invoices")
+      .select(
+        "id,student_id,student_name,student_code,class_name,roll,balance,amount,paid,created_at",
+        count,
+      )
+      .eq("status", "open")
+      .order("created_at", { ascending: false })
+      .order("id");
+    if (student) query = query.eq("student_id", student);
+    if (klass) query = query.eq("class_id", klass);
+    return query;
+  });
+  const users = await allRows(() =>
     db()
-      .from("canteen_charges")
-      .select("id,amount,note,purchased_on", count)
-      .eq("invoice_id", row.id)
-      .eq("status", "posted")
-      .order("recorded_at")
-      .order("id"),
+      .from("users")
+      .select("firebase_uid,name", count)
+      .in("role", ["admin", "super_admin"])
+      .order("firebase_uid"),
   );
-  const payments = await allRows(() =>
-    db()
-      .from("payments")
-      .select("id,paid_at,amount,method,receipt_number", count)
-      .eq("invoice_id", row.id)
-      .eq("status", "posted")
-      .order("paid_at")
-      .order("id"),
-  );
-  const lines = new Map();
-  for (let i = 0; i < charges.length; i += 40) {
-    const result = await db()
-      .from("canteen_sales")
-      .select("charge_id,lines")
-      .in(
-        "charge_id",
-        charges.slice(i, i + 40).map((c) => c.id),
+  const operators = new Map(users.map((u) => [u.firebase_uid, u.name]));
+  for (let i = 0; i < invoices.length; i += 40) {
+    const batch = invoices.slice(i, i + 40),
+      ids = batch.map((r) => r.id);
+    const [purchases, payments] = await Promise.all([
+      allRows(() =>
+        db()
+          .from("canteen_charges")
+          .select(
+            "id,invoice_id,recorded_at,amount,note,recorded_by,canteen_sales(lines)",
+            count,
+          )
+          .in("invoice_id", ids)
+          .eq("status", "posted")
+          .order("id"),
+      ),
+      allRows(() =>
+        db()
+          .from("payments")
+          .select(
+            "id,invoice_id,paid_at,amount,received_by,method,receipt_number",
+            count,
+          )
+          .in("invoice_id", ids)
+          .eq("status", "posted")
+          .order("id"),
+      ),
+    ]);
+    for (const inv of batch) {
+      const charges = purchases.filter((c) => c.invoice_id === inv.id),
+        paid = payments.filter((r) => r.invoice_id === inv.id);
+      const operator = (uid) => operators.get(uid) || "ID …" + uid.slice(-8);
+      inv.events = charges.map((c) => ({
+        at: c.recorded_at,
+        operator: operator(c.recorded_by),
+        amount: c.amount,
+        note: c.note,
+        lines: c.canteen_sales?.lines || c.canteen_sales?.[0]?.lines,
+      }));
+      const diff =
+        cents(inv.amount) - charges.reduce((n, c) => n + cents(c.amount), 0);
+      if (
+        diff < 0 ||
+        paid.reduce((n, c) => n + cents(c.amount), 0) !== cents(inv.paid)
+      )
+        throw Error("Ledger changed. Reload.");
+      if (diff)
+        inv.events.push({
+          at: inv.created_at,
+          amount: diff / 100,
+          legacy: true,
+        });
+      inv.events.push(
+        ...paid.map((r) => ({
+          at: r.paid_at,
+          amount: r.amount,
+          operator: operator(r.received_by),
+          payment: true,
+          note: r.method + " · " + r.receipt_number,
+        })),
       );
-    if (result.error?.code === "PGRST205") break;
-    for (const s of checked(result)) lines.set(s.charge_id, s.lines);
+    }
   }
-  return (
-    <section key={row.id}>
-      <h2>
-        {row.class_name} · {row.roll}
-      </h2>
-      <h3>
-        <B bn="কেনাকাটা" en="Purchases" />
-      </h3>
-      {charges.map((c) => (
-        <div key={c.id} className="pos-record">
-          <time>{c.purchased_on}</time>
-          <div>
-            {lines.get(c.id)?.map((l, i) => (
-              <div key={i}>
-                <B bn={l.name} en={l.english || l.name} /> · {l.qty} × ৳
-                {l.price}
-              </div>
-            )) ?? c.note}
-          </div>
-          <strong>৳{c.amount}</strong>
-        </div>
-      ))}
-      <h3>
-        <B bn="জমার রসিদ" en="Payments" />
-      </h3>
-      {payments.map((r) => (
-        <div key={r.id} className="pos-record">
-          <LocalDate value={r.paid_at} />
-          <span>
-            {r.method} · {r.receipt_number}
-          </span>
-          <strong>৳{r.amount}</strong>
-        </div>
-      ))}
-      {!payments.length && "—"}
-    </section>
-  );
+  return invoices;
 }
 export default async function Page({ searchParams }) {
   await requireAdmin();
   const p = await searchParams,
-    month = monthValue(p.month, bangladeshToday());
-  if (p.student && !isUuid(p.student)) notFound();
-  const student = p.student
-    ? checked(
-        await db()
-          .from("canteen_student_directory")
-          .select("student_name,student_code,student_id")
-          .eq("student_id", p.student)
-          .maybeSingle(),
-      )
-    : null;
-  if (p.student && !student) notFound();
+    today = bangladeshToday(),
+    range = period(p, today);
+  if ((p.student && !isUuid(p.student)) || (p.class && !isUuid(p.class)))
+    notFound();
   const { classes } = await academicLists();
-  const classId = classes.some((c) => c.id === p.class) ? p.class : "";
-  const rows = await allRows(() => {
-    let query = db()
-      .from("canteen_student_invoices")
-      .select("*", count)
-      .eq("status", "open")
-      .eq("billing_period", month)
-      .order("class_name")
-      .order("roll")
-      .order("id");
-    if (student) return query.eq("student_id", student.student_id);
-    if (classId) query = query.eq("class_id", classId);
-    return query;
-  });
-  const totals = new Map();
-  for (const r of rows)
-    totals.set(r.class_id, (totals.get(r.class_id) || 0) + cents(r.balance));
-  const sum = (k) =>
-    (rows.reduce((v, r) => v + cents(r[k]), 0) / 100).toFixed(2);
+  const dueOnly =
+    !p.student &&
+    (p.scope === "due" || (!p.scope && !p.from && !p.month && !p.to));
+  const rows = range
+    ? summarize(await ledger(p.student, p.class), range, dueOnly)
+    : [];
   return (
-    <article className="pos pos-report">
-      <header>
-        <a href="/dashboard/canteen">
-          ← <B bn="ক্যান্টিন" en="Canteen" />
-        </a>
-        <PrintReceipt />
-      </header>
-      <form className="pos-row">
-        <input
-          type="month"
-          aria-label="মাস / Month"
-          name="month"
-          defaultValue={month}
-          max={bangladeshToday().slice(0, 7)}
-        />
-        {student ? (
-          <input type="hidden" name="student" value={student.student_id} />
-        ) : (
-          <select name="class" aria-label="ক্লাস / Class" defaultValue={classId}>
-            <option value="">
-              <B bn="সব ক্লাস" en="All classes" />
-            </option>
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        )}
-        <button>
-          <B bn="দেখুন" en="Show" />
-        </button>
-      </form>
-      <section className="pos-box">
-        <h1>
-          {student ? (
-            <B bn="ক্যান্টিন মাসিক বিবরণী" en="Monthly canteen statement" />
-          ) : (
-            <B bn="ক্লাসভিত্তিক ক্যান্টিন হিসাব" en="Canteen by class" />
-          )}{" "}
-          · {month}
-        </h1>
-        {student && (
-          <h2>
-            {student.student_name} · {student.student_code}
-          </h2>
-        )}
-        <div className="pos-row">
-          <span>
-            <B bn="বিল" en="Billed" /> ৳{sum("amount")}
-          </span>
-          <span>
-            <B bn="জমা" en="Paid" /> ৳{sum("paid")}
-          </span>
-          <strong>
-            <B bn="বকেয়া" en="Due" /> ৳{sum("balance")}
-          </strong>
-        </div>
-        {!rows.length && <B bn="এই মাসে বিল নেই" en="No bills this month" />}
-        {student
-          ? await Promise.all(rows.map(detail))
-          : rows.map((r, index) => (
-              <section key={r.id}>
-                {rows[index - 1]?.class_id !== r.class_id && (
-                  <h2>
-                    {r.class_name} · <B bn="বকেয়া" en="Due" /> ৳
-                    {(totals.get(r.class_id) / 100).toFixed(2)}
-                  </h2>
-                )}
-                <div className="pos-record">
-                  <span>
-                    {r.class_name} · {r.roll}
-                  </span>
-                  <a
-                    href={base + "?month=" + month + "&student=" + r.student_id}
-                  >
-                    {r.student_name} · {r.student_code}
-                  </a>
-                  <strong>৳{r.balance}</strong>
-                </div>
-              </section>
-            ))}
-      </section>
-    </article>
+    <Report
+      rows={rows}
+      range={range}
+      today={today}
+      classes={classes.map(({ id, name }) => ({ id, name }))}
+      student={p.student || ""}
+      klass={p.class || ""}
+      dueOnly={dueOnly}
+    />
   );
 }

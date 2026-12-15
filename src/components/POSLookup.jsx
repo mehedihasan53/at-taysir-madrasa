@@ -36,7 +36,12 @@ export function Identity({ row }) {
   );
 }
 
-export default function Lookup({ classes, onSelect, input }) {
+export default function Lookup({
+  classes,
+  onSelect,
+  input,
+  collection = false,
+}) {
   const { pick: p } = useLocale();
   const [q, query] = useState(""),
     [classId, choose] = useState(""),
@@ -58,7 +63,7 @@ export default function Lookup({ classes, onSelect, input }) {
         try {
           const result = await posRequest(
             "lookup",
-            classId ? { classId } : { q },
+            classId ? { classId, collection } : { q, collection },
             controller.signal,
           );
           if (controller.signal.aborted) return;
@@ -74,7 +79,7 @@ export default function Lookup({ classes, onSelect, input }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [q, classId]);
+  }, [q, classId, collection]);
   async function select(student) {
     if (!student) return;
     selection.current?.abort();
@@ -82,7 +87,11 @@ export default function Lookup({ classes, onSelect, input }) {
     show(false);
     set("select");
     try {
-      const row = await posRequest("lookup", { student }, controller.signal);
+      const row = await posRequest(
+        "lookup",
+        { student, collection },
+        controller.signal,
+      );
       if (!row) throw Error();
       if (!controller.signal.aborted) onSelect(row);
     } catch {
