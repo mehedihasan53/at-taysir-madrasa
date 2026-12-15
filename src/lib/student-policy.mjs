@@ -21,3 +21,15 @@ export const safeSearch=v=>typeof v==='string'?v.trim().slice(0,100).replace(/[\
 export function pageNumber(v){const n=Number(v);return Number.isSafeInteger(n)&&n>0?Math.min(n,10000):1;}
 
 export function defaultYear(years,today=bangladeshToday()){return years.find(y=>y.status==='active'&&y.start_date<=today&&y.end_date>=today)||years.find(y=>y.status==='active')||years[0]||null;}
+
+export function studentCodeForSearch(value){
+ const digits=asciiDigits(value).trim().match(/^(?:st[ -]?)?(\d+)$/i)?.[1]?.replace(/^0+/,'');
+ return digits?'ST-'+digits.padStart(4,'0'):null;
+}
+export function studentMatches(row,value){
+ const code=studentCodeForSearch(value);
+ const id=row.student_code??row.student_id;
+ if(code)return id===code;
+ const q=asciiDigits(value).trim().toLowerCase();
+ return [id,row.student_name??row.name].some(v=>asciiDigits(v).toLowerCase().includes(q));
+}

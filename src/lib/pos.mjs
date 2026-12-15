@@ -1,4 +1,4 @@
-import { asciiDigits, isUuid } from "./student-policy.mjs";
+import { studentCodeForSearch, asciiDigits, isUuid } from "./student-policy.mjs";
 import { money, methods } from "./finance-policy.mjs";
 
 const groups = {
@@ -76,8 +76,10 @@ export function suggestions(index, input) {
   const q = normalize(input),
     key = q.replaceAll(" ", "");
   if (!q) return [];
+  const exact = studentCodeForSearch(input)?.toLowerCase().replace("-", "");
   const parts = q.split(" ").map(sound);
   function rank({ name, code, words, roll }) {
+    if (exact === code) return -1;
     if (key === code || name === q) return 0;
     if (roll === key) return 1;
     if (name.startsWith(q) || code.startsWith(key)) return 2;
