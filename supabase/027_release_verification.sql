@@ -11,6 +11,11 @@ create or replace function public.madrasa_release_health() returns jsonb languag
  view_checks as (select not exists(select 1 from expected_views e left join relations r on r.relname=e.name and r.relkind='v' where r.oid is null or not coalesce('security_invoker=true'=any(r.reloptions),false) or has_table_privilege('anon',r.oid,'SELECT,INSERT,UPDATE,DELETE') or has_table_privilege('authenticated',r.oid,'SELECT,INSERT,UPDATE,DELETE')) as ok),
  rpc_checks as (select not exists(select 1 from expected_functions e where not exists(select 1 from routines r where r.proname=e.name)) and not exists(select 1 from routines r join expected_functions e on e.name=r.proname where has_function_privilege('anon',r.oid,'EXECUTE') or has_function_privilege('authenticated',r.oid,'EXECUTE')) as ok)
  select jsonb_build_object('schema_version','6.2','database',true,
+ 'result_corrections',coalesce(
+   has_function_privilege('service_role',to_regprocedure('public.correct_published_mark(text,uuid,uuid,integer,jsonb,text)'),'EXECUTE')
+   and has_table_privilege('service_role',to_regclass('public.mark_corrections'),'SELECT')
+   and has_table_privilege('service_role',to_regclass('public.mark_corrections'),'INSERT')
+   and not has_table_privilege('service_role',to_regclass('public.mark_corrections'),'UPDATE,DELETE,TRUNCATE'),false),
  'private_sessions',not has_table_privilege('anon','public.auth_sessions','SELECT') and not has_table_privilege('authenticated','public.auth_sessions','SELECT'),
  'private_students',not has_table_privilege('anon','public.students','SELECT') and not has_table_privilege('authenticated','public.students','SELECT'),
  'private_photos',(select count(*)=2 from storage.buckets where id in ('student-photos','teacher-photos') and not public),

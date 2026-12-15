@@ -1,4 +1,22 @@
+-- Confirm project and a recoverable backup before running. Requires migrations through 032.
 begin;
+set local lock_timeout='5s';
+do $preflight$
+begin
+ if to_regprocedure('public.assert_madrasa_student_admin(text)') is null
+    or to_regprocedure('public.save_madrasa_marks(text,uuid,uuid,integer,jsonb)') is null
+    or to_regprocedure('public.manage_madrasa_results(text,text,jsonb)') is null
+    or to_regprocedure('public.create_madrasa_original_exam(text,uuid,text)') is null
+    or to_regclass('madrasa_private.student_numbers') is null
+    or not exists(select 1 from pg_catalog.pg_trigger where tgrelid='public.students'::regclass
+      and tgname='assign_madrasa_student_number' and tgenabled in ('O','A'))
+ then raise exception 'Missing examination or student ID migrations through 032';end if;
+ perform m.enrollment_id,m.exam_subject_id,m.class_id,m.score,m.absent,m.entered_by,m.status,m.updated_at,
+         e.revision,e.status,s.maximum_marks,r.enrollment_id,r.class_id
+ from public.marks m,public.exams e,public.exam_subjects s,public.exam_roster r where false;
+ perform actor_uid,action,target from public.audit_logs where false;
+end
+$preflight$;
 create table if not exists public.mark_corrections (
  id uuid primary key default gen_random_uuid(),
  exam_id uuid not null references public.exams(id),
