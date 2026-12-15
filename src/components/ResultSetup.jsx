@@ -1,12 +1,533 @@
-'use client';import {useState} from 'react';import {useRouter} from 'next/navigation';import {B,useLocale,L} from './Locale';import {originalExamNames,ORIGINAL_SCALE_NAME} from '@/lib/legacy-result-policy.mjs';
-const Label=({bn,en,children})=><label><B bn={bn} en={en}/>{children}</label>;
-const Opt=({rows,format=x=>x.name})=><><option value=""><B bn="নির্বাচন করুন" en="Select"/></option>{rows.map(x=><option key={x.id} value={x.id}>{format(x)}</option>)}</>;
-export default function ResultSetup({options:o}){const [step,setStep]=useState(0);const router=useRouter(),{pick,t}=useLocale();const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[bad,setBad]=useState(false),[bands,setBands]=useState([{label:'',min_percent:'',grade_point:''},{label:'',min_percent:'0',grade_point:''}]);const draft=o.exams.filter(x=>x.status==='draft'&&!o.scales.some(s=>s.id===x.grade_scale_id&&s.name===ORIGINAL_SCALE_NAME));async function send(action,data,form){if(busy)return;setBusy(true);setMessage('');setBad(false);try{const r=await fetch('/api/results/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})});const b=await r.json();if(!r.ok)throw Error(b.error);setMessage('Saved successfully.');form?.reset();router.refresh()}catch(e){setBad(true);setMessage(e.message||'Server unavailable.')}finally{setBusy(false)}}function submit(action,e){e.preventDefault();const f=e.currentTarget;send(action,{...Object.fromEntries(new FormData(f)),...(action==='scale'?{bands}:{})},f)}const btn=<button className="dash-button primary" disabled={busy}><B bn="সংরক্ষণ করুন" en="Save"/></button>;const update=(i,k,v)=>setBands(old=>old.map((b,j)=>i===j?{...b,[k]:v}:b));return <div className="result-module">
-<div className="task-links" role="group" aria-label={pick('পরীক্ষার ধাপ','Exam steps')}>
-{[pick('মূল নিয়ম','Original rules'),pick('১. বিষয়','1. Subjects'),pick('২. গ্রেড','2. Grades'),pick('৩. পরীক্ষা','3. Exam'),pick('৪. নম্বর','4. Marks'),pick('পরিচালনা','Manage')].map((label,i)=>
-<button type="button" key={i} disabled={busy} aria-pressed={step===i} onClick={()=>setStep(i)}>{label}</button>)}
-</div><div className="dash-panel result-warning"><B bn="মূল Result Generator অনুযায়ী নতুন পরীক্ষা তৈরি করুন। পুরোনো কাস্টম পরীক্ষা আগের হিসাবেই থাকবে। পরীক্ষা চালু করলে তালিকা ও বিষয় লক হবে।" en="Create new exams using the original Result Generator rules. Existing custom exams retain their previous calculation. Activation locks the roster and subjects."/></div>{message&&<p role={bad?'alert':'status'} className={bad?'dash-alert':'dash-muted'}>{t(message)}</p>}<section hidden={step!==0} className="dash-panel"><h2><B bn="মূল নিয়মে পরীক্ষা তৈরি (প্রস্তাবিত)" en="Create exam with original rules (recommended)"/></h2><p><B bn="শিক্ষাবর্ষ ও পরীক্ষা বাছুন। সক্রিয় শিক্ষার্থী থাকা মূল সাতটি ক্লাসের বিষয়, পূর্ণমান ১০০, পাশ ৩৩ ও গ্রেড স্বয়ংক্রিয়ভাবে সেট হবে।" en="Choose a year and exam. Original subjects, full marks 100, pass 33 and grade scale are applied to original classes with active students."/></p><form className="dash-form" onSubmit={e=>submit('original_exam',e)}><Label bn="শিক্ষাবর্ষ" en="Academic year"><select name="year_id" required><Opt rows={o.years.filter(y=>y.status==='active')}/></select></Label><Label bn="পরীক্ষা" en="Exam"><input list="exam-names" name="name" maxLength={100} required placeholder={pick("পরীক্ষার নাম","Exam name")}/><datalist id="exam-names">{[...originalExamNames,"৩য় সাময়িক পরীক্ষা","অর্ধবার্ষিক পরীক্ষা"].map(n=><option key={n} value={n}/>)}</datalist></Label>{btn}</form></section><div className="setup-steps"><section hidden={step!==1} className="dash-panel"><h2><B bn="১. বিষয় তৈরি" en="1. Create subject"/></h2><form className="dash-form" onSubmit={e=>submit('subject',e)}><Label bn="বিষয়ের নাম" en="Subject name"><input name="name" required maxLength={100}/></Label><Label bn="কোড (English)" en="Code (English)"><input name="code" required pattern="[a-z0-9_-]+" maxLength={32}/></Label>{btn}</form><p className="dash-muted">{o.subjects.map(s=>s.name).join(' · ')||'—'}</p></section><section hidden={step!==2} className="dash-panel"><h2><B bn="২. গ্রেড স্কেল" en="2. Grade scale"/></h2><form className="dash-form" onSubmit={e=>submit('scale',e)}><Label bn="স্কেলের নাম" en="Scale name"><input name="name" required maxLength={80}/></Label><Label bn="ভার্সন" en="Version"><input name="version" type="number" min="1" max="9999" defaultValue="1" required/></Label><div className="dash-table-wrap" tabIndex={0} role="region" aria-label="??????????? ???? ????? / Scrollable data table"><table className="dash-table"><thead><tr><th><B bn="গ্রেড" en="Grade"/></th><th><B bn="ন্যূনতম %" en="Minimum %"/></th><th><B bn="পয়েন্ট (ঐচ্ছিক)" en="Point (optional)"/></th><th/></tr></thead><tbody>{bands.map((b,i)=><tr key={i}><td><input aria-label={pick('গ্রেড','Grade')+' '+(i+1)} value={b.label} required onChange={e=>update(i,'label',e.target.value)}/></td><td><input aria-label={pick('ন্যূনতম শতাংশ','Minimum percent')+' '+(i+1)} value={b.min_percent} required inputMode="decimal" onChange={e=>update(i,'min_percent',e.target.value)}/></td><td><input aria-label={pick('পয়েন্ট','Point')+' '+(i+1)} value={b.grade_point} inputMode="decimal" onChange={e=>update(i,'grade_point',e.target.value)}/></td><td><button type="button" className="dash-button" disabled={bands.length<=2} onClick={()=>setBands(old=>old.filter((_,j)=>j!==i))}>−</button></td></tr>)}</tbody></table></div><button type="button" className="dash-button" disabled={bands.length>=20} onClick={()=>setBands(old=>[...old,{label:'',min_percent:'',grade_point:''}])}><B bn="গ্রেড যোগ করুন" en="Add band"/></button><small><B bn="একটি গ্রেডের ন্যূনতম শতাংশ অবশ্যই ০ হবে।" en="One band must start at 0%."/></small>{btn}</form>{o.scales.map(s=><p key={s.id} className="dash-muted">{s.name} v{s.version}: {s.grade_bands.map(b=>`${b.label} ≥ ${b.min_percent}%`).join(' · ')}</p>)}</section><section hidden={step!==3} className="dash-panel"><h2><B bn="৩. পরীক্ষা তৈরি" en="3. Create exam"/></h2><form className="dash-form" onSubmit={e=>submit('exam',e)}><Label bn="পরীক্ষার নাম" en="Exam name"><input name="name" required maxLength={100}/></Label><Label bn="শিক্ষাবর্ষ" en="Academic year"><select name="year_id" required><Opt rows={o.years.filter(y=>y.status==='active')}/></select></Label><Label bn="গ্রেড স্কেল" en="Grade scale"><select name="scale_id" required><Opt rows={o.scales.filter(s=>s.status==='active'&&s.name!==ORIGINAL_SCALE_NAME)} format={x=>`${x.name} v${x.version}`}/></select></Label>{btn}</form></section><section hidden={step!==4} className="dash-panel"><h2><B bn="৪. ক্লাসের বিষয় ও নম্বর" en="4. Class subjects and marks"/></h2><form className="dash-form" onSubmit={e=>submit('exam_subject',e)}><Label bn="পরীক্ষা" en="Exam"><select name="exam_id" required><Opt rows={draft}/></select></Label><Label bn="ক্লাস" en="Class"><select name="class_id" required><Opt rows={o.classes.filter(c=>c.status==='active')} format={c=>t(c.name)}/></select></Label><Label bn="বিষয়" en="Subject"><select name="subject_id" required><Opt rows={o.subjects.filter(s=>s.status==='active')}/></select></Label><Label bn="পূর্ণমান" en="Full marks"><input name="maximum" inputMode="decimal" required/></Label><Label bn="পাশ নম্বর" en="Pass marks"><input name="pass" inputMode="decimal" required/></Label>{btn}</form></section></div><section hidden={step!==5} className="dash-panel"><h2><B bn="পরীক্ষা পরিচালনা" en="Manage exams"/></h2>{o.exams.map(e=><article className="result-exam" key={e.id}><strong>{e.name} · {e.academic_years?.name} · <L text={({draft:'খসড়া',active:'সক্রিয়',published:'প্রকাশিত',archived:'আর্কাইভ'})[e.status]||e.status}/></strong><ul>{o.configured.filter(c=>c.exam_id===e.id).map(c=><li key={c.id}>{t(c.classes?.name)} · {c.subjects?.name} · {c.pass_marks}/{c.maximum_marks}</li>)}</ul>{e.status==='draft'&&<button disabled={busy} className="dash-button primary" onClick={()=>{if(confirm(pick('পরীক্ষা চালু করলে শিক্ষার্থী তালিকা ও বিষয় লক হবে। চালু করবেন?','Activation freezes the roster and subjects. Continue?')))send('activate',{exam_id:e.id})}}><B bn="পরীক্ষা চালু করুন" en="Activate exam"/></button>}{e.status==='active'&&<button disabled={busy} className="dash-button" onClick={()=>{if(confirm(pick('বর্তমান হিসাবের নিয়ম মাদ্রাসা অনুমোদন করেছে কি? প্রকাশের পর নম্বর আর পরিবর্তন করা যাবে না।','Has the madrasa approved the configured calculation rules? Publishing requires all marks and permanently locks edits.')))send('publish',{exam_id:e.id,confirmed_rules:true})}}><B bn="রেজাল্ট প্রকাশ" en="Publish results"/></button>}</article>)}{!o.exams.length&&<p><B bn="কোনো পরীক্ষা নেই।" en="No exams yet."/></p>}</section>
-<div className="dash-actions">
-{step>1&&<button className="dash-button" disabled={busy} onClick={()=>setStep(step-1)}>{pick('আগের ধাপ','Previous step')}</button>}
-{step<5&&<button className="dash-button" disabled={busy} onClick={()=>setStep(step===0?5:step+1)}>{step===0?pick('পরীক্ষা পরিচালনা','Manage exams'):pick('পরবর্তী ধাপ','Next step')}</button>}
-</div></div>}
+"use client";
+import { defaultYear } from "@/lib/student-policy.mjs";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { B, useLocale, L } from "./Locale";
+import {
+  originalExamNames,
+  ORIGINAL_SCALE_NAME,
+} from "@/lib/legacy-result-policy.mjs";
+const Label = ({ bn, en, children }) => (
+  <label>
+    <B bn={bn} en={en} />
+    {children}
+  </label>
+);
+const Opt = ({ rows, format = (x) => x.name }) => (
+  <>
+    <option value="">
+      <B bn="নির্বাচন করুন" en="Select" />
+    </option>
+    {rows.map((x) => (
+      <option key={x.id} value={x.id}>
+        {format(x)}
+      </option>
+    ))}
+  </>
+);
+export default function ResultSetup({ options: o }) {
+  const router = useRouter(),
+    { pick, t } = useLocale();
+  const [busy, setBusy] = useState(false),
+    [message, setMessage] = useState(""),
+    [bad, setBad] = useState(false),
+    [bands, setBands] = useState([
+      { label: "", min_percent: "", grade_point: "" },
+      { label: "", min_percent: "0", grade_point: "" },
+    ]);
+  const draft = o.exams.filter(
+    (x) =>
+      x.status === "draft" &&
+      !o.scales.some(
+        (s) => s.id === x.grade_scale_id && s.name === ORIGINAL_SCALE_NAME,
+      ),
+  );
+  const [config, setConfig] = useState({ klass: "", subject: "" });
+  const customExam = config.exam ?? (draft.length === 1 ? draft[0].id : "");
+  const existing = o.configured.find(
+    (c) =>
+      c.exam_id === customExam &&
+      c.class_id === config.klass &&
+      c.subject_id === config.subject,
+  );
+  async function send(action, data, form) {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    setBad(false);
+    try {
+      const r = await fetch("/api/results/setup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ...data }),
+      });
+      const b = await r.json();
+      if (!r.ok) throw Error(b.error);
+      setMessage(
+        action === "original_exam"
+          ? pick(
+              "খসড়া তৈরি হয়েছে। বিষয় দেখে পরীক্ষা চালু করুন।",
+              "Draft created. Review subjects and activate the exam.",
+            )
+          : pick("সংরক্ষিত হয়েছে", "Saved"),
+      );
+      if (action === "exam_subject")
+        setConfig((prev) => ({ ...prev, subject: "" }));
+      else form?.reset();
+      router.refresh();
+    } catch (e) {
+      setBad(true);
+      setMessage(e.message || "Server unavailable.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  function submit(action, e) {
+    e.preventDefault();
+    const f = e.currentTarget;
+    send(
+      action,
+      {
+        ...Object.fromEntries(new FormData(f)),
+        ...(action === "scale" ? { bands } : {}),
+      },
+      f,
+    );
+  }
+  const btn = (
+    <button className="dash-button primary" disabled={busy}>
+      <B bn="সংরক্ষণ করুন" en="Save" />
+    </button>
+  );
+  const update = (i, k, v) =>
+    setBands((old) => old.map((b, j) => (i === j ? { ...b, [k]: v } : b)));
+  const years = o.years.filter((y) => y.status === "active"),
+    year = defaultYear(years);
+  const names = [
+    ...new Set([
+      ...o.exams.map((e) => e.name),
+      ...originalExamNames,
+      "৩য় সাময়িক পরীক্ষা",
+      "অর্ধবার্ষিক পরীক্ষা",
+    ]),
+  ];
+  const recent = o.exams.filter((e) => ["active", "draft"].includes(e.status));
+  const history = o.exams.filter((e) => !recent.includes(e));
+  function item(e) {
+    const configured = o.configured.filter((c) => c.exam_id === e.id);
+    const classes = [...new Set(configured.map((c) => c.class_id))];
+    const params = new URLSearchParams({ exam: e.id });
+    if (classes.length === 1) params.set("class", classes[0]);
+    return (
+      <article className="exam-row" key={e.id}>
+        <div>
+          <strong>
+            {e.name} · {e.academic_years?.name}
+          </strong>
+          <small>
+            {{
+              draft: pick("খসড়া", "Draft"),
+              active: pick("চালু", "Active"),
+              published: pick("প্রকাশিত", "Published"),
+              archived: pick("আর্কাইভ", "Archived"),
+            }[e.status] || e.status}
+          </small>
+          {configured.length ? (
+            <details>
+              <summary>
+                {pick("ক্লাস ও বিষয়", "Classes and subjects")} ({classes.length})
+              </summary>
+              {classes.map((id) => {
+                const group = configured.filter((c) => c.class_id === id);
+                return (
+                  <p key={id}>
+                    <strong>{t(group[0].classes?.name)}</strong> ·{" "}
+                    {group
+                      .map(
+                        (c) =>
+                          t(c.subjects?.name) +
+                          " (" +
+                          Number(c.pass_marks) +
+                          "/" +
+                          Number(c.maximum_marks) +
+                          ")",
+                      )
+                      .join(" · ")}
+                  </p>
+                );
+              })}
+            </details>
+          ) : (
+            <small>
+              {pick(
+                "বিশেষ সেটিংসে বিষয় যোগ করুন",
+                "Add subjects under advanced settings",
+              )}
+            </small>
+          )}
+        </div>
+        {e.status === "draft" && (
+          <button
+            disabled={busy || !classes.length}
+            className="dash-button primary"
+            onClick={() => {
+              if (
+                confirm(
+                  pick(
+                    "চালু করলে শিক্ষার্থী ও বিষয়ের তালিকা লক হবে। চালু করবেন?",
+                    "Activation locks the roster and subjects. Activate?",
+                  ),
+                )
+              )
+                send("activate", { exam_id: e.id });
+            }}
+          >
+            {pick("চালু করুন", "Activate")}
+          </button>
+        )}
+        {e.status === "active" && (
+          <a
+            className="dash-button primary"
+            href={"/dashboard/marks?" + params}
+          >
+            {pick("নম্বর দিন", "Enter marks")}
+          </a>
+        )}
+        {["active", "published"].includes(e.status) && (
+          <a
+            className="dash-button"
+            href={"/dashboard/results/database?" + params}
+          >
+            {pick("ফলাফল", "Results")}
+          </a>
+        )}
+      </article>
+    );
+  }
+  return (
+    <div className="result-module exam-setup">
+      {message && (
+        <p
+          role={bad ? "alert" : "status"}
+          className={bad ? "dash-alert" : "dash-muted"}
+        >
+          {t(message)}
+        </p>
+      )}
+      {recent.length > 0 && (
+        <section className="dash-panel">{recent.map(item)}</section>
+      )}
+      <details className="dash-panel" open={!recent.length}>
+        <summary>{pick("নতুন পরীক্ষা", "New exam")}</summary>
+        {years.length ? (
+          <form
+            className="dash-form exam-create"
+            onSubmit={(e) => submit("original_exam", e)}
+          >
+            <Label bn="পরীক্ষার নাম" en="Exam name">
+              <input
+                list="exam-names"
+                name="name"
+                maxLength={100}
+                required
+                placeholder={pick("বাছুন বা লিখুন", "Choose or type")}
+              />
+            </Label>
+            <Label bn="শিক্ষাবর্ষ" en="Academic year">
+              <select name="year_id" required defaultValue={year?.id}>
+                {years.map((y) => (
+                  <option key={y.id} value={y.id}>
+                    {y.name}
+                  </option>
+                ))}
+              </select>
+            </Label>
+            <button className="dash-button primary" disabled={busy}>
+              {pick("খসড়া তৈরি করুন", "Create draft")}
+            </button>
+          </form>
+        ) : (
+          <p>
+            {pick("আগে শিক্ষাবর্ষ চালু করুন।", "Activate an academic year first.")}
+          </p>
+        )}
+        <p className="dash-muted">
+          {pick(
+            "মূল নিয়ম অনুযায়ী ক্লাস, বিষয় ও গ্রেড স্বয়ংক্রিয়ভাবে যুক্ত হবে। পূর্ণমান ১০০, পাস ৩৩।",
+            "Original rules add classes, subjects and grades automatically. Full marks 100, pass 33.",
+          )}
+        </p>
+      </details>
+      <datalist id="exam-names">
+        {names.map((n) => (
+          <option key={n} value={n} />
+        ))}
+      </datalist>
+      {history.length > 0 && (
+        <details className="dash-panel">
+          <summary>
+            {pick("আগের পরীক্ষা", "Past exams")} ({history.length})
+          </summary>
+          {history.map(item)}
+        </details>
+      )}
+      <details className="dash-panel exam-advanced">
+        <summary>{pick("বিশেষ সেটিংস", "Advanced settings")}</summary>
+        <details>
+          <summary>
+            <B bn="১. বিষয় তৈরি" en="1. Create subject" />
+          </summary>
+          <form className="dash-form" onSubmit={(e) => submit("subject", e)}>
+            <Label bn="বিষয়ের নাম" en="Subject name">
+              <input name="name" required maxLength={100} />
+            </Label>
+            <Label bn="কোড (English)" en="Code (English)">
+              <input
+                name="code"
+                required
+                pattern="[a-z0-9_-]+"
+                maxLength={32}
+              />
+            </Label>
+            {btn}
+          </form>
+          <p className="dash-muted">
+            {o.subjects.map((s) => s.name).join(" · ") || "—"}
+          </p>
+        </details>
+        <details>
+          <summary>
+            <B bn="২. গ্রেড স্কেল" en="2. Grade scale" />
+          </summary>
+          <form className="dash-form" onSubmit={(e) => submit("scale", e)}>
+            <Label bn="স্কেলের নাম" en="Scale name">
+              <input name="name" required maxLength={80} />
+            </Label>
+            <Label bn="ভার্সন" en="Version">
+              <input
+                name="version"
+                type="number"
+                min="1"
+                max="9999"
+                defaultValue="1"
+                required
+              />
+            </Label>
+            <div
+              className="dash-table-wrap"
+              tabIndex={0}
+              role="region"
+              aria-label="??????????? ???? ????? / Scrollable data table"
+            >
+              <table className="dash-table">
+                <thead>
+                  <tr>
+                    <th>
+                      <B bn="গ্রেড" en="Grade" />
+                    </th>
+                    <th>
+                      <B bn="ন্যূনতম %" en="Minimum %" />
+                    </th>
+                    <th>
+                      <B bn="পয়েন্ট (ঐচ্ছিক)" en="Point (optional)" />
+                    </th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {bands.map((b, i) => (
+                    <tr key={i}>
+                      <td>
+                        <input
+                          aria-label={pick("গ্রেড", "Grade") + " " + (i + 1)}
+                          value={b.label}
+                          required
+                          onChange={(e) => update(i, "label", e.target.value)}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          aria-label={
+                            pick("ন্যূনতম শতাংশ", "Minimum percent") +
+                            " " +
+                            (i + 1)
+                          }
+                          value={b.min_percent}
+                          required
+                          inputMode="decimal"
+                          onChange={(e) =>
+                            update(i, "min_percent", e.target.value)
+                          }
+                        />
+                      </td>
+                      <td>
+                        <input
+                          aria-label={pick("পয়েন্ট", "Point") + " " + (i + 1)}
+                          value={b.grade_point}
+                          inputMode="decimal"
+                          onChange={(e) =>
+                            update(i, "grade_point", e.target.value)
+                          }
+                        />
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="dash-button"
+                          aria-label={
+                            pick("গ্রেড মুছুন", "Remove band") + " " + (i + 1)
+                          }
+                          disabled={bands.length <= 2}
+                          onClick={() =>
+                            setBands((old) => old.filter((_, j) => j !== i))
+                          }
+                        >
+                          −
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <button
+              type="button"
+              className="dash-button"
+              disabled={bands.length >= 20}
+              onClick={() =>
+                setBands((old) => [
+                  ...old,
+                  { label: "", min_percent: "", grade_point: "" },
+                ])
+              }
+            >
+              <B bn="গ্রেড যোগ করুন" en="Add band" />
+            </button>
+            <small>
+              <B
+                bn="একটি গ্রেডের ন্যূনতম শতাংশ অবশ্যই ০ হবে।"
+                en="One band must start at 0%."
+              />
+            </small>
+            {btn}
+          </form>
+          {o.scales.map((s) => (
+            <p key={s.id} className="dash-muted">
+              {s.name} v{s.version}:{" "}
+              {s.grade_bands
+                .map((b) => `${b.label} ≥ ${b.min_percent}%`)
+                .join(" · ")}
+            </p>
+          ))}
+        </details>
+        <details>
+          <summary>
+            <B bn="৩. পরীক্ষা তৈরি" en="3. Create exam" />
+          </summary>
+          <form className="dash-form" onSubmit={(e) => submit("exam", e)}>
+            <Label bn="পরীক্ষার নাম" en="Exam name">
+              <input name="name" list="exam-names" required maxLength={100} />
+            </Label>
+            <Label bn="শিক্ষাবর্ষ" en="Academic year">
+              <select name="year_id" required defaultValue={year?.id}>
+                <Opt rows={o.years.filter((y) => y.status === "active")} />
+              </select>
+            </Label>
+            <Label bn="গ্রেড স্কেল" en="Grade scale">
+              <select name="scale_id" required>
+                <Opt
+                  rows={o.scales.filter(
+                    (s) =>
+                      s.status === "active" && s.name !== ORIGINAL_SCALE_NAME,
+                  )}
+                  format={(x) => `${x.name} v${x.version}`}
+                />
+              </select>
+            </Label>
+            {btn}
+          </form>
+        </details>
+        <details>
+          <summary>
+            <B bn="৪. ক্লাসের বিষয় ও নম্বর" en="4. Class subjects and marks" />
+          </summary>
+          <form
+            className="dash-form"
+            onSubmit={(e) => submit("exam_subject", e)}
+          >
+            <Label bn="পরীক্ষা" en="Exam">
+              <select
+                name="exam_id"
+                required
+                value={customExam}
+                onChange={(e) =>
+                  setConfig({ exam: e.target.value, klass: "", subject: "" })
+                }
+                key={draft.length}
+              >
+                <Opt
+                  rows={draft}
+                  format={(e) => e.name + " · " + e.academic_years?.name}
+                />
+              </select>
+            </Label>
+            <Label bn="ক্লাস" en="Class">
+              <select
+                name="class_id"
+                required
+                value={config.klass}
+                onChange={(e) =>
+                  setConfig({ ...config, klass: e.target.value, subject: "" })
+                }
+              >
+                <Opt
+                  rows={o.classes.filter((c) => c.status === "active")}
+                  format={(c) => t(c.name)}
+                />
+              </select>
+            </Label>
+            <Label bn="বিষয়" en="Subject">
+              <select
+                name="subject_id"
+                required
+                value={config.subject}
+                onChange={(e) =>
+                  setConfig({ ...config, subject: e.target.value })
+                }
+              >
+                <Opt rows={o.subjects.filter((s) => s.status === "active")} />
+              </select>
+            </Label>
+            {existing && (
+              <small>
+                {pick(
+                  "আগের নম্বর দেখানো হচ্ছে। সংরক্ষণ করলে তা বদলাবে।",
+                  "Existing values shown. Saving will update them.",
+                )}
+              </small>
+            )}
+            <Label bn="পূর্ণমান" en="Full marks">
+              <input
+                name="maximum"
+                key={config.subject + ":" + (existing?.id || "new")}
+                defaultValue={existing?.maximum_marks ?? 100}
+                inputMode="decimal"
+                required
+              />
+            </Label>
+            <Label bn="পাশ নম্বর" en="Pass marks">
+              <input
+                name="pass"
+                key={config.subject + ":" + (existing?.id || "new")}
+                defaultValue={existing?.pass_marks ?? 33}
+                inputMode="decimal"
+                required
+              />
+            </Label>
+            {btn}
+          </form>
+        </details>
+      </details>
+    </div>
+  );
+}

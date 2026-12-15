@@ -1,3 +1,48 @@
-import {requireUser} from '@/lib/require-admin';import {resultChoices,classResult} from '@/lib/result-data';import ResultFilter from '@/components/ResultFilter';import MarksGrid from '@/components/MarksGrid';import {B} from '@/components/Locale';import '@/styles/results.css';export default async function Page({searchParams}){const u=await requireUser(),p=await searchParams,o=await resultChoices(u.role==='teacher');const e=o.exams.find(x=>x.id===p.exam);const data=e?await classResult(e.id,p.class,['admin','super_admin'].includes(u.role)):null;return <><h1><B bn="ক্লাসভিত্তিক মার্ক এন্ট্রি" en="Class-wise marks entry"/></h1><ResultFilter options={o} exam={p.exam} classId={p.class} path="/dashboard/marks"/>{data&&(u.role!=='teacher'||data.exam.status==='active')?<MarksGrid key={data.exam.id+data.klass.id+data.exam.revision} data={data}/>:<p><B bn="চালু পরীক্ষা ও বিষয় নির্ধারিত ক্লাস নির্বাচন করুন।" en="Choose an active exam and configured class."/></p>}</>}
-
-export const metadata={title:'নম্বর · ড্যাশবোর্ড | Marks · Dashboard | At-Taysir'};
+import { requireUser } from "@/lib/require-admin";
+import { resultChoices, classResult } from "@/lib/result-data";
+import { examSelection } from "@/lib/exam-selection.mjs";
+import ResultFilter from "@/components/ResultFilter";
+import MarksGrid from "@/components/MarksGrid";
+import { B } from "@/components/Locale";
+import "@/styles/results.css";
+export default async function Page({ searchParams }) {
+  const u = await requireUser(),
+    options = await resultChoices(true);
+  const { exam, klass, exams } = examSelection(options, await searchParams);
+  const data =
+    exam && klass
+      ? await classResult(
+          exam.id,
+          klass.id,
+          ["admin", "super_admin"].includes(u.role),
+        )
+      : null;
+  return (
+    <>
+      <h1 className="exam-title result-no-print">
+        <B bn="নম্বর এন্ট্রি" en="Enter marks" />
+      </h1>
+      <ResultFilter
+        key={exam?.id + ":" + klass?.id}
+        options={{ ...options, exams }}
+        exam={exam?.id}
+        classId={klass?.id}
+        path="/dashboard/marks"
+      >
+        {data?.exam.status === "active" ? (
+          <MarksGrid key={data.exam.revision} data={data} />
+        ) : klass ? (
+          <p>
+            <B
+              bn="তালিকা পাওয়া যায়নি। পাতা রিফ্রেশ করুন।"
+              en="Roster unavailable. Reload this page."
+            />
+          </p>
+        ) : null}
+      </ResultFilter>
+    </>
+  );
+}
+export const metadata = {
+  title: "নম্বর · ড্যাশবোর্ড | Marks · Dashboard | At-Taysir",
+};

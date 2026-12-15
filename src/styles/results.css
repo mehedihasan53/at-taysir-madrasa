@@ -1,7 +1,465 @@
-.result-module{display:grid;gap:16px;min-width:0}.result-setup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}.result-warning{border-left:4px solid var(--gold)}.result-exam{border-top:1px solid var(--l);padding:14px 0}.result-scroll{max-width:100%;overflow:auto;max-height:65vh;border:1px solid var(--l);border-radius:8px;margin:12px 0}.result-grid th{position:sticky;top:0;z-index:1}.result-grid th small{display:block;font-weight:400}.result-grid td:first-child{min-width:55px}.result-score{width:85px;padding:8px;border:1px solid var(--l);border-radius:6px;background:var(--s);color:var(--t);font:inherit}.result-score[aria-invalid=true]{border:2px solid #bd4343}.result-absent{display:flex;gap:4px;align-items:center;font-size:12px;margin-top:4px;white-space:nowrap}.result-absent input{accent-color:var(--g)}.result-sign{display:flex;justify-content:space-between;margin-top:42px;gap:20px}.result-sign span{border-top:1px solid #0b4f3d;padding-top:5px;text-align:center;min-width:100px}.result-print-area{display:grid;gap:12px}.result-module select{max-width:100%;font:inherit;padding:7px;border:1px solid var(--l);background:var(--s);color:var(--t)}
-.marks-subject-label{display:grid;gap:6px;max-width:420px;font-weight:600}.marks-progress{display:flex;flex-wrap:wrap;gap:8px}.marks-progress span{padding:8px 12px;border:1px solid var(--l);border-radius:8px}.result-module progress{width:100%;height:10px;accent-color:var(--g)}.marks-simple{min-width:330px}.marks-simple th{position:sticky;top:0;z-index:1}.marks-simple .result-score{width:96px;min-height:44px;font-size:16px}.marks-id{display:block;font-size:11px;color:var(--m)}.marks-absent{display:flex;align-items:center;gap:6px;font-size:12px}.marks-absent input{width:20px;height:20px;accent-color:var(--g)}.marks-save{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--l);background:var(--s);border-radius:8px;z-index:2}@media(max-width:480px){.marks-absent span{display:none}.marks-simple .result-score{width:65px}.marks-simple td{padding:6px}.marks-save{position:static}}
-@media screen and (max-width:480px){.marks-simple{min-width:290px}.marks-simple .result-score{width:62px;min-height:44px}.marks-absent{justify-content:center;min-height:44px}.marks-absent input{width:24px;height:24px}.marks-save .dash-button{width:100%}.marks-progress span{padding:6px 8px;overflow-wrap:anywhere}.result-module{min-width:0;max-width:100%}}
-.result-generator-frame{display:block;width:100%;height:clamp(600px,82vh,1050px);border:1px solid var(--l);border-radius:12px;background:#fff}
-.result-generator-frame:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-@media screen and (max-width:820px){.result-generator-frame{height:min(76vh,760px);min-height:560px}}
-@media screen and (max-width:480px){.result-generator-frame{height:min(72vh,680px);min-height:520px}}
+.result-module {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.result-scroll {
+  max-width: 100%;
+  overflow: auto;
+  max-height: 65vh;
+  border: 1px solid var(--l);
+  border-radius: 8px;
+  margin: 12px 0;
+}
+.result-grid th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.result-grid th small {
+  display: block;
+  font-weight: 400;
+}
+.result-grid td:first-child {
+  min-width: 55px;
+}
+.result-score {
+  width: 85px;
+  padding: 8px;
+  border: 1px solid var(--l);
+  border-radius: 6px;
+  background: var(--s);
+  color: var(--t);
+  font: inherit;
+}
+.result-score[aria-invalid="true"] {
+  border: 2px solid #bd4343;
+}
+.result-absent {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+.result-absent input {
+  accent-color: var(--g);
+}
+.result-sign {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 42px;
+  gap: 20px;
+}
+.result-sign span {
+  border-top: 1px solid #0b4f3d;
+  padding-top: 5px;
+  text-align: center;
+  min-width: 100px;
+}
+.result-print-area {
+  display: grid;
+  gap: 12px;
+}
+.result-module select {
+  max-width: 100%;
+  font: inherit;
+  padding: 7px;
+  border: 1px solid var(--l);
+  background: var(--s);
+  color: var(--t);
+}
+.marks-subject-label {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+  font-weight: 600;
+}
+.marks-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.marks-progress span {
+  padding: 8px 12px;
+  border: 1px solid var(--l);
+  border-radius: 8px;
+}
+.result-module progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--g);
+}
+.marks-simple {
+  min-width: 330px;
+}
+.marks-simple th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.marks-simple .result-score {
+  width: 96px;
+  min-height: 44px;
+  font-size: 16px;
+}
+.marks-id {
+  display: block;
+  font-size: 11px;
+  color: var(--m);
+}
+.marks-absent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.marks-absent input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--g);
+}
+.marks-save {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--l);
+  background: var(--s);
+  border-radius: 8px;
+  z-index: 2;
+}
+@media (max-width: 480px) {
+  .marks-absent span {
+    display: none;
+  }
+  .marks-simple .result-score {
+    width: 65px;
+  }
+  .marks-simple td {
+    padding: 6px;
+  }
+  .marks-save {
+    position: static;
+  }
+}
+@media screen and (max-width: 480px) {
+  .marks-simple {
+    min-width: 290px;
+  }
+  .marks-simple .result-score {
+    width: 62px;
+    min-height: 44px;
+  }
+  .marks-absent {
+    justify-content: center;
+    min-height: 44px;
+  }
+  .marks-absent input {
+    width: 24px;
+    height: 24px;
+  }
+  .marks-save .dash-button {
+    width: 100%;
+  }
+  .marks-progress span {
+    padding: 6px 8px;
+    overflow-wrap: anywhere;
+  }
+  .result-module {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+.result-generator-frame {
+  display: block;
+  width: 100%;
+  height: clamp(600px, 82vh, 1050px);
+  border: 1px solid var(--l);
+  border-radius: 12px;
+  background: #fff;
+}
+.result-generator-frame:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+@media screen and (max-width: 820px) {
+  .result-generator-frame {
+    height: min(76vh, 760px);
+    min-height: 560px;
+  }
+}
+@media screen and (max-width: 480px) {
+  .result-generator-frame {
+    height: min(72vh, 680px);
+    min-height: 520px;
+  }
+}
+
+/* Exam selection and daily entry */
+.exam-filter.dash-filter,
+.exam-create.dash-form,
+.entry-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+.exam-filter:not(:has(.dash-actions)) {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+.exam-filter label,
+.entry-tools > *,
+.exam-create label {
+  min-width: 0;
+}
+.entry-tools {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.entry-tools .student-picker {
+  margin: 0;
+  width: 100%;
+  max-width: none;
+}
+.entry-tools .marks-subject-label {
+  max-width: none;
+}
+.entry-tools :is(input, select),
+.exam-filter select,
+.exam-create :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 16px;
+}
+.entry-info,
+.exam-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.entry-info {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--m);
+}
+.entry-info strong {
+  color: var(--t);
+  margin-left: auto;
+}
+.entry-info .dash-button {
+  padding: 5px 9px;
+  font-size: 13px;
+}
+.marks-entry progress {
+  display: block;
+  margin: 10px 0 16px;
+  height: 5px;
+}
+.marks-entry .marks-save {
+  position: sticky;
+  bottom: 0;
+  justify-content: flex-end;
+  margin-top: 10px;
+  z-index: 2;
+}
+.marks-entry .marks-save span {
+  margin-right: auto;
+  font-size: 14px;
+}
+.marks-entry .marks-save .dash-button {
+  width: auto;
+  min-height: 44px;
+}
+.marks-entry .marks-absent {
+  justify-content: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.marks-entry .marks-simple {
+  min-width: 0;
+  table-layout: fixed;
+}
+.marks-entry .marks-simple :is(td, th) {
+  padding: 5px 8px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.marks-entry .marks-simple :is(td, th):first-child {
+  width: 12%;
+}
+.marks-entry .marks-simple :is(td, th):nth-child(3) {
+  width: 24%;
+}
+.marks-entry .marks-simple :is(td, th):last-child {
+  width: 19%;
+  text-align: center;
+}
+.marks-entry .result-score {
+  max-width: 100%;
+  text-align: center;
+}
+.marks-entry tr:focus-within {
+  background: var(--g2);
+}
+.exam-setup .dash-panel {
+  margin-block: 0;
+}
+.exam-setup summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 7px 0;
+}
+.exam-setup details[open] > summary {
+  margin-bottom: 8px;
+}
+.exam-row {
+  padding-block: 10px;
+}
+.exam-row + .exam-row,
+.exam-advanced > details {
+  border-top: 1px solid var(--l);
+}
+.exam-row > div {
+  flex: 1 1 230px;
+  overflow-wrap: anywhere;
+}
+.exam-row small {
+  margin-inline-start: 8px;
+  color: var(--m);
+}
+.exam-row summary {
+  font-size: 14px;
+  color: var(--g);
+  font-weight: 500;
+}
+.exam-row details p {
+  font-size: 14px;
+}
+.exam-advanced input,
+.exam-advanced select {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  .exam-filter.dash-filter,
+  .exam-filter.dash-filter:not(:has(.dash-actions)),
+  .entry-tools,
+  .exam-create.dash-form {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .marks-entry.dash-panel {
+    padding: 10px;
+  }
+  .marks-entry .marks-simple :is(td, th) {
+    padding: 4px 2px;
+    font-size: 13px;
+  }
+  .marks-entry .marks-simple :is(td, th):last-child {
+    width: 23%;
+  }
+  .marks-entry .result-score {
+    padding: 4px;
+  }
+  .marks-entry .marks-save {
+    padding: 8px;
+    gap: 6px;
+  }
+  .marks-entry .marks-save .dash-button {
+    padding: 7px 10px;
+    font-size: 14px;
+  }
+  .marks-entry .marks-id {
+    font-size: 12px;
+  }
+  .entry-info {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .exam-row .dash-button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+.dash-content:has(> .exam-title) {
+  gap: 12px;
+}
+.dash-content:has(> .exam-title) > .crumbs {
+  margin: 0;
+}
+.dash-content > .exam-title {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 27px);
+  line-height: 1.3;
+}
+.exam-context {
+  margin: 0;
+  color: var(--m);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.result-module.exam-setup,
+.result-module.marks-entry {
+  gap: 10px;
+}
+.exam-filter.dash-filter {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.marks-entry .entry-info,
+.marks-entry .result-scroll,
+.marks-entry progress,
+.marks-entry .marks-save {
+  margin: 0;
+}
+.marks-entry .marks-save {
+  padding: 8px;
+  position: static;
+}
+.marks-entry .result-scroll {
+  max-height: clamp(200px, 50vh, 600px);
+}
+.marks-entry .marks-simple th {
+  top: 0;
+}
+.marks-entry .student-picker {
+  z-index: 3;
+}
+@media (min-width: 901px) {
+  .marks-entry .result-scroll {
+    max-height: clamp(220px, calc(100dvh - 480px), 680px);
+  }
+}
+
+.entry-tools select {
+  border-radius: 10px;
+  padding-inline: 12px;
+}
+.entry-tools input::placeholder {
+  color: var(--m);
+  opacity: 1;
+}
+.marks-entry .marks-simple td:has(input[aria-invalid="true"]) {
+  background: color-mix(in srgb, #c94739 10%, transparent);
+}
+.marks-entry .marks-save .dash-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+.exam-row > div > strong + small {
+  display: inline-block;
+  padding: 2px 8px;
+  background: var(--g2);
+  border-radius: 12px;
+  color: var(--t);
+}

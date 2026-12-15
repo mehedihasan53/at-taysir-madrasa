@@ -1,15 +1,330 @@
-'use client';
-import StudentSearch from './StudentSearch';import {rosterMatches as studentMatches} from '@/lib/pos.mjs';
+"use client";
+import StudentSearch from "./StudentSearch";
+import { rosterMatches as studentMatches } from "@/lib/pos.mjs";
 
-import {useState,useEffect,useRef} from 'react';import {B,useLocale} from './Locale';import {decimal} from '@/lib/result-policy.mjs';
-export default function MarksGrid({data}){
- const {pick,t}=useLocale(),[subject,setSubject]=useState(data.subjects[0]?.id||''),[cells,setCells]=useState(()=>Object.fromEntries(data.marks.map(m=>[m.enrollment_id+':'+m.exam_subject_id,{score:m.absent?'':String(m.score),absent:m.absent}]))),[dirty,setDirty]=useState({}),[revision,setRevision]=useState(data.exam.revision),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[bad,setBad]=useState(false);const [query,setQuery]=useState('');const matches=r=>studentMatches(r,query);const refs=useRef([]),locked=data.exam.status!=='active',s=data.subjects.find(x=>x.id===subject);const key=r=>r.enrollment_id+':'+subject;const value=r=>cells[key(r)]||{score:'',absent:false};
- function update(r,p){const k=key(r);setCells(old=>({...old,[k]:{...(old[k]||{score:'',absent:false}),...p}}));setDirty(old=>({...old,[k]:true}));}
- const dirtyKeys=Object.keys(dirty),issues=dirtyKeys.filter(k=>{const c=cells[k],sub=data.subjects.find(x=>x.id===k.split(':')[1]);return !c.absent&&decimal(c.score,Number(sub.maximum_marks))===null;});
- const entered=data.roster.filter(r=>{const c=value(r);return c.absent||decimal(c.score,Number(s.maximum_marks))!==null;}).length;
- const scores=data.roster.map(r=>value(r)).filter(c=>!c.absent).map(c=>decimal(c.score,Number(s.maximum_marks))).filter(x=>x!==null);
- useEffect(()=>{if(!dirtyKeys.length)return;const warn=e=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[dirtyKeys.length]);
- function focusNext(i,step=1){for(let j=i+step;j>=0&&j<data.roster.length;j+=step){if(refs.current[j]&&!refs.current[j].disabled){refs.current[j].focus();refs.current[j].select();break;}}}
- async function save(){if(busy||locked||issues.length||!dirtyKeys.length)return;setBusy(true);setMessage('');setBad(false);try{const changed=dirtyKeys.map(k=>{const [enrollment_id,exam_subject_id]=k.split(':'),c=cells[k];return {enrollment_id,exam_subject_id,score:c.absent?null:decimal(c.score),absent:c.absent}});const r=await fetch('/api/results/marks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({exam_id:data.exam.id,class_id:data.klass.id,revision,cells:changed})});const b=await r.json();if(!r.ok)throw Error(b.error);setRevision(b.revision);setDirty({});setMessage('Saved successfully.')}catch(e){setBad(true);setMessage(e.message||'Server unavailable.')}finally{setBusy(false)}}
- return <section className="dash-panel result-module"><h2>{t(data.klass.name)} · {data.exam.name}</h2>{!dirtyKeys.length&&<a className="dash-button" href={"/dashboard/results/database?exam="+data.exam.id+"&class="+data.klass.id}><B bn="ফলাফল দেখুন" en="View results"/></a>}<label className="marks-subject-label"><B bn="৪. বিষয় নির্বাচন করুন" en="4. Select subject"/><select value={subject} disabled={busy} onChange={e=>setSubject(e.target.value)}>{data.subjects.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><button className="dash-button" type="button" disabled={busy||locked||entered===data.roster.length} onClick={()=>{const i=data.roster.findIndex(r=>matches(r)&&!value(r).absent&&decimal(value(r).score,Number(s.maximum_marks))===null);if(i>=0)focusNext(i-1,1)}}><B bn="প্রথম ফাঁকা ঘর" en="First missing score"/></button><div className="marks-progress"><span><B bn="পূর্ণমান" en="Full marks"/>: <strong>{s.maximum_marks}</strong></span><span><B bn="পাস" en="Pass"/>: <strong>{s.pass_marks}</strong></span><span><B bn="এন্ট্রি" en="Entered"/>: <strong>{entered}/{data.roster.length}</strong></span><span><B bn="সর্বোচ্চ" en="Highest"/>: <strong>{scores.length?Math.max(...scores):'—'}</strong></span></div><progress aria-label={pick('নম্বর এন্ট্রির অগ্রগতি','Entry progress')} value={entered} max={data.roster.length}/><p className="dash-muted"><B bn="Enter চাপলে পরবর্তী শিক্ষার্থীর ঘরে যাবে। ০ বৈধ নম্বর, খালি ঘর অসম্পূর্ণ। বিষয় বদলালেও অসংরক্ষিত নম্বর থাকবে।" en="Enter moves to the next student. Zero is valid; blank is incomplete. Unsaved edits stay when switching subjects."/></p><StudentSearch students={data.roster} onChange={setQuery}/><div className="result-scroll" tabIndex={0} role="region" aria-label={pick("শিক্ষার্থীদের নম্বর","Student marks")}><table className="dash-table marks-simple"><thead><tr><th><B bn="রোল" en="Roll"/></th><th><B bn="শিক্ষার্থী" en="Student"/></th><th><B bn="প্রাপ্ত নম্বর" en="Score"/></th><th><B bn="অনুপস্থিত" en="Absent"/></th></tr></thead><tbody>{data.roster.map((r,i)=>{if(!matches(r))return null;const c=value(r),invalid=issues.includes(key(r));return <tr key={r.enrollment_id}><td>{r.roll}</td><td>{r.student_name}<small className="marks-id">{r.student_code}</small><small className="marks-id">{invalid?pick("ভুল নম্বর","Invalid"):dirty[key(r)]?pick("অসংরক্ষিত","Unsaved"):c.absent||c.score!==""?pick("সংরক্ষিত","Saved"):pick("অসম্পূর্ণ","Missing")}</small></td><td><input ref={el=>{refs.current[i]=el}} className="result-score" aria-label={`${r.roll} ${r.student_name} ${s.name}`} aria-invalid={invalid||undefined} disabled={locked||busy||c.absent} inputMode="decimal" value={c.score} placeholder="—" onChange={e=>update(r,{score:e.target.value})} onKeyDown={e=>{if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();focusNext(i,e.key==='ArrowUp'?-1:1)}}}/></td><td><label className="marks-absent"><input type="checkbox" aria-label={`${r.roll} ${pick('অনুপস্থিত','Absent')}`} checked={c.absent} disabled={locked||busy} onChange={e=>update(r,{absent:e.target.checked,score:''})}/><span><B bn="অনুপস্থিত" en="Absent"/></span></label></td></tr>})}</tbody></table></div>{issues.length>0&&<p role="alert" className="dash-alert"><B bn="ভুল নম্বর সংশোধন করুন (অন্য বিষয়েও থাকতে পারে)।" en="Correct invalid scores, including any in other subjects."/></p>}{message&&<p role={bad?'alert':'status'} className={bad?'dash-alert':'dash-muted'}>{t(message)}</p>}<div className="marks-save"><span><B bn="অসংরক্ষিত পরিবর্তন" en="Unsaved changes"/>: {dirtyKeys.length}</span>{!locked?<button type="button" className="dash-button primary" disabled={busy||issues.length>0||!dirtyKeys.length} onClick={save}>{busy?pick('সংরক্ষণ হচ্ছে…','Saving…'):pick('সব পরিবর্তন সংরক্ষণ','Save all changes')}</button>:<B bn="প্রকাশিত ফলাফল লক করা আছে।" en="Published results are locked."/>}</div></section>
+import { useState, useEffect, useRef } from "react";
+import { B, useLocale } from "./Locale";
+import { decimal } from "@/lib/result-policy.mjs";
+export default function MarksGrid({ data }) {
+  const { pick, t } = useLocale(),
+    [subject, setSubject] = useState(data.subjects[0]?.id || ""),
+    [cells, setCells] = useState(() =>
+      Object.fromEntries(
+        data.marks.map((m) => [
+          m.enrollment_id + ":" + m.exam_subject_id,
+          { score: m.absent ? "" : String(m.score), absent: m.absent },
+        ]),
+      ),
+    ),
+    [saved, setSaved] = useState(cells),
+    [revision, setRevision] = useState(data.exam.revision),
+    [busy, setBusy] = useState(false),
+    [message, setMessage] = useState(""),
+    [bad, setBad] = useState(false);
+  const [searchVersion, resetSearch] = useState(0);
+  const [query, setQuery] = useState("");
+  const matches = (r) => studentMatches(r, query);
+  const refs = useRef([]),
+    locked = data.exam.status !== "active",
+    s = data.subjects.find((x) => x.id === subject);
+  const key = (r) => r.enrollment_id + ":" + subject;
+  const value = (r) => cells[key(r)] || { score: "", absent: false };
+  function update(r, p) {
+    setMessage("");
+    setBad(false);
+    const k = key(r);
+    setCells((old) => ({
+      ...old,
+      [k]: { ...(old[k] || { score: "", absent: false }), ...p },
+    }));
+  }
+  const dirtyKeys = Object.keys(cells).filter((k) => {
+      const previous = saved[k] || { score: "", absent: false };
+      return (
+        cells[k].absent !== previous.absent ||
+        (!cells[k].absent && cells[k].score !== previous.score)
+      );
+    }),
+    issues = dirtyKeys.filter((k) => {
+      const c = cells[k],
+        sub = data.subjects.find((x) => x.id === k.split(":")[1]);
+      return !c.absent && decimal(c.score, Number(sub.maximum_marks)) === null;
+    });
+  const entered = data.roster.filter((r) => {
+    const c = value(r);
+    return c.absent || decimal(c.score, Number(s.maximum_marks)) !== null;
+  }).length;
+  useEffect(() => {
+    if (!dirtyKeys.length) return;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirtyKeys.length]);
+  function focusNext(i, step = 1) {
+    for (let j = i + step; j >= 0 && j < data.roster.length; j += step) {
+      if (refs.current[j] && !refs.current[j].disabled) {
+        refs.current[j].focus();
+        refs.current[j].select();
+        break;
+      }
+    }
+  }
+  async function save() {
+    if (busy || locked || issues.length || !dirtyKeys.length) return;
+    setBusy(true);
+    setMessage("");
+    setBad(false);
+    try {
+      const changed = dirtyKeys.map((k) => {
+        const [enrollment_id, exam_subject_id] = k.split(":"),
+          c = cells[k];
+        return {
+          enrollment_id,
+          exam_subject_id,
+          score: c.absent ? null : decimal(c.score),
+          absent: c.absent,
+        };
+      });
+      const r = await fetch("/api/results/marks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          exam_id: data.exam.id,
+          class_id: data.klass.id,
+          revision,
+          cells: changed,
+        }),
+      });
+      const b = await r.json();
+      if (!r.ok) throw Error(b.error);
+      setRevision(b.revision);
+      const committed = Object.fromEntries(
+        Object.entries(cells).map(([key, c]) => [
+          key,
+          c.absent ? { absent: true, score: "" } : c,
+        ]),
+      );
+      setCells(committed);
+      setSaved(committed);
+      setMessage(pick("নম্বর সংরক্ষিত হয়েছে", "Marks saved"));
+    } catch (e) {
+      setBad(true);
+      setMessage(e.message || "Server unavailable.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const nextMissing = () => {
+    const i = data.roster.findIndex(
+      (r) =>
+        matches(r) &&
+        !value(r).absent &&
+        decimal(value(r).score, Number(s.maximum_marks)) === null,
+    );
+    if (i >= 0) focusNext(i - 1);
+  };
+  const visible = data.roster.some(matches);
+  return (
+    <section className="dash-panel result-module marks-entry">
+      <div className="entry-tools">
+        <label className="marks-subject-label">
+          {pick("বিষয়", "Subject")}
+          <select
+            value={subject}
+            disabled={busy}
+            onChange={(e) => {
+              setSubject(e.target.value);
+              setMessage("");
+            }}
+          >
+            {data.subjects.map((x) => (
+              <option key={x.id} value={x.id}>
+                {t(x.name)}
+                {issues.some((k) => k.endsWith(":" + x.id)) ? " (!)" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+        <StudentSearch
+          key={searchVersion}
+          students={data.roster}
+          onChange={setQuery}
+        />
+      </div>
+      <div className="entry-info">
+        <span>
+          {pick("পূর্ণমান", "Full")} {Number(s.maximum_marks)} ·{" "}
+          {pick("পাস", "Pass")} {Number(s.pass_marks)}
+        </span>
+        <strong>
+          {pick("এন্ট্রি", "Entered")} {entered}/{data.roster.length}
+        </strong>
+        {entered < data.roster.length && !query && (
+          <button
+            type="button"
+            className="dash-button"
+            disabled={busy || locked}
+            onClick={nextMissing}
+          >
+            {pick("প্রথম ফাঁকা ঘর", "First missing")}
+          </button>
+        )}
+      </div>
+      <progress
+        aria-label={pick("নম্বর এন্ট্রির অগ্রগতি", "Entry progress")}
+        value={entered}
+        max={data.roster.length}
+      />
+      <div
+        className="result-scroll"
+        tabIndex={0}
+        role="region"
+        aria-label={pick("শিক্ষার্থীদের নম্বর", "Student marks")}
+      >
+        <table className="dash-table marks-simple">
+          <thead>
+            <tr>
+              <th>
+                <B bn="রোল" en="Roll" />
+              </th>
+              <th>
+                <B bn="শিক্ষার্থী" en="Student" />
+              </th>
+              <th>
+                <B bn="প্রাপ্ত নম্বর" en="Score" />
+              </th>
+              <th>
+                <B bn="অনুপস্থিত" en="Absent" />
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.roster.map((r, i) => {
+              if (!matches(r)) return null;
+              const c = value(r),
+                invalid = issues.includes(key(r));
+              return (
+                <tr key={r.enrollment_id}>
+                  <td>{r.roll}</td>
+                  <td>
+                    {r.student_name}
+                    <small className="marks-id">{r.student_code}</small>
+                    <small className="marks-id">
+                      {invalid
+                        ? pick("ভুল নম্বর", "Invalid")
+                        : dirtyKeys.includes(key(r))
+                          ? pick("অসংরক্ষিত", "Unsaved")
+                          : c.absent || c.score !== ""
+                            ? pick("সংরক্ষিত", "Saved")
+                            : pick("অসম্পূর্ণ", "Missing")}
+                    </small>
+                  </td>
+                  <td>
+                    <input
+                      ref={(el) => {
+                        refs.current[i] = el;
+                      }}
+                      className="result-score"
+                      aria-label={`${r.roll} ${r.student_name} ${s.name}`}
+                      aria-invalid={invalid || undefined}
+                      disabled={locked || busy || c.absent}
+                      inputMode="decimal"
+                      value={c.absent ? "" : c.score}
+                      placeholder="—"
+                      onChange={(e) => update(r, { score: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (
+                          e.key === "Enter" ||
+                          e.key === "ArrowDown" ||
+                          e.key === "ArrowUp"
+                        ) {
+                          e.preventDefault();
+                          focusNext(i, e.key === "ArrowUp" ? -1 : 1);
+                        }
+                      }}
+                    />
+                  </td>
+                  <td>
+                    <label className="marks-absent">
+                      <input
+                        type="checkbox"
+                        aria-label={`${r.roll} ${pick("অনুপস্থিত", "Absent")}`}
+                        checked={c.absent}
+                        disabled={locked || busy}
+                        onChange={(e) =>
+                          update(r, { absent: e.target.checked })
+                        }
+                      />
+                    </label>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {!visible && (
+        <p>{pick("কোনো শিক্ষার্থী মেলেনি", "No matching students")}</p>
+      )}
+      <div className="marks-save">
+        {issues.length > 0 ? (
+          <button
+            type="button"
+            className="dash-button"
+            onClick={() => {
+              const [en, sub] = issues[0].split(":");
+              setSubject(sub);
+              resetSearch((n) => n + 1);
+              setQuery("");
+              requestAnimationFrame(() =>
+                refs.current[
+                  data.roster.findIndex((r) => r.enrollment_id === en)
+                ]?.focus(),
+              );
+            }}
+          >
+            {pick("ভুল নম্বর দেখুন", "Review invalid marks")} ({issues.length})
+          </button>
+        ) : message ? (
+          <span
+            role={bad ? "alert" : "status"}
+            className={bad ? "dash-alert" : ""}
+          >
+            {t(message)}
+          </span>
+        ) : dirtyKeys.length ? (
+          <span>
+            {pick("অসংরক্ষিত", "Unsaved")} {dirtyKeys.length}
+          </span>
+        ) : null}
+        {!locked && (
+          <button
+            type="button"
+            className="dash-button primary"
+            disabled={busy || !!issues.length || !dirtyKeys.length}
+            onClick={save}
+          >
+            {busy ? pick("সংরক্ষণ হচ্ছে…", "Saving…") : pick("সংরক্ষণ", "Save")}
+          </button>
+        )}
+        {!dirtyKeys.length && (
+          <a
+            className="dash-button"
+            href={
+              "/dashboard/results/database?exam=" +
+              data.exam.id +
+              "&class=" +
+              data.klass.id
+            }
+          >
+            {pick("ফলাফল দেখুন", "View results")}
+          </a>
+        )}
+      </div>
+    </section>
+  );
 }

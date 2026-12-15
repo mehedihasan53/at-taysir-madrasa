@@ -1,87 +1,114 @@
 "use client";
 import { useState } from "react";
-import { useLocale, B } from "./Locale";
-export default function ResultFilter({ options, exam, classId, path }) {
-  const { t, pick } = useLocale();
-  const init = options.exams.find((e) => e.id === exam);
-  const years = new Map(
-    options.exams.map((e) => [e.academic_year_id, e.academic_years?.name]),
-  );
-  const [year, setYear] = useState(
-    init?.academic_year_id || (years.size === 1 ? [...years.keys()][0] : ""),
-  );
-  const [chosen, setChosen] = useState(init?.id || ""),
-    [klass, setKlass] = useState(classId || "");
-  const classes = options.classes.filter((c) =>
-    options.pairs.some((p) => p.exam_id === chosen && p.class_id === c.id),
-  );
+import { useLocale } from "./Locale";
+import { classesFor } from "@/lib/exam-selection.mjs";
+
+export default function ResultFilter({
+  options,
+  exam = "",
+  classId = "",
+  path,
+  children,
+}) {
+  const { t, pick: p } = useLocale();
+  const [chosen, setChosen] = useState(exam);
+  const [klass, setKlass] = useState(classId);
+  const classes = classesFor(options, chosen);
+  const changed = chosen !== exam || klass !== classId;
+  const marks = path === "/dashboard/marks";
+  if (children && options.exams.length === 1 && classes.length === 1 && klass)
+    return (
+      <>
+        <p className="exam-context">
+          {options.exams[0].name} · {options.exams[0].academic_years?.name} ·{" "}
+          {t(classes[0].name)}
+        </p>
+        {children}
+      </>
+    );
+  if (!options.exams.length)
+    return (
+      <p className="dash-panel">
+        {marks
+          ? p("এখন কোনো পরীক্ষা চালু নেই।", "No exams are open for marks.")
+          : p("এখনও কোনো পরীক্ষা নেই।", "No exams available.")}
+      </p>
+    );
   return (
-    <form method="get" action={path} className="dash-filter result-no-print">
-      <label>
-        <B bn="১. শিক্ষাবর্ষ" en="1. Academic year" />
-        <select
-          required
-          value={year}
-          onChange={(e) => {
-            setYear(e.target.value);
-            setChosen("");
-            setKlass("");
-          }}
-        >
-          <option value="">—</option>
-          {[...years].map(([id, name]) => (
-            <option key={id} value={id}>
-              {name}
+    <>
+      <form
+        className="dash-filter exam-filter result-no-print"
+        action={path}
+        method="get"
+      >
+        <label>
+          {p("পরীক্ষা", "Exam")}
+          <select
+            name="exam"
+            required
+            value={chosen}
+            onChange={(e) => {
+              const id = e.target.value;
+              const list = classesFor(options, id);
+              setChosen(id);
+              setKlass(list.length === 1 ? list[0].id : "");
+            }}
+          >
+            <option value="" disabled>
+              {p("পরীক্ষা বাছুন", "Choose exam")}
             </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        <B bn="২. পরীক্ষা" en="2. Exam" />
-        <select
-          name="exam"
-          required
-          disabled={!year}
-          value={chosen}
-          onChange={(e) => {
-            setChosen(e.target.value);
-            setKlass("");
-          }}
-        >
-          <option value="">—</option>
-          {options.exams
-            .filter((e) => e.academic_year_id === year)
-            .map((e) => (
+            {options.exams.map((e) => (
               <option key={e.id} value={e.id}>
-                {e.name} ·{" "}
-                {pick(e.status === "active" ? "সক্রিয়" : "প্রকাশিত", e.status)}
+                {e.name} · {e.academic_years?.name}
+                {e.status === "published"
+                  ? p(" · প্রকাশিত", " · Published")
+                  : ""}
               </option>
             ))}
-        </select>
-      </label>
-      <label>
-        <B bn="৩. ক্লাস" en="3. Class" />
-        <select
-          name="class"
-          required
-          value={klass}
-          disabled={!chosen}
-          onChange={(e) => setKlass(e.target.value)}
-        >
-          <option value="">—</option>
-          {classes.map((c) => (
-            <option key={c.id} value={c.id}>
-              {t(c.name)}
+          </select>
+        </label>
+        <label>
+          {p("ক্লাস", "Class")}
+          <select
+            name="class"
+            required
+            disabled={!chosen}
+            value={klass}
+            onChange={(e) => setKlass(e.target.value)}
+          >
+            <option value="" disabled>
+              {p("ক্লাস বাছুন", "Choose class")}
             </option>
-          ))}
-        </select>
-      </label>
-      <button
-        className="dash-button primary"
-        disabled={!classes.some((c) => c.id === klass)}
-      >
-        <B bn="দেখুন" en="View" />
-      </button>
-    </form>
+            {classes.map((c) => (
+              <option key={c.id} value={c.id}>
+                {t(c.name)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {(!children || changed) && (
+          <div className="dash-actions">
+            <button className="dash-button primary" disabled={!klass}>
+              {marks
+                ? p("নম্বর দিন", "Enter marks")
+                : p("ফলাফল দেখুন", "View results")}
+            </button>
+            {changed && children && (
+              <button
+                type="button"
+                className="dash-button"
+                onClick={() => {
+                  setChosen(exam);
+                  setKlass(classId);
+                }}
+              >
+                {p("ফিরে যান", "Cancel")}
+              </button>
+            )}
+          </div>
+        )}
+      </form>
+      {children && <div hidden={changed}>{children}</div>}
+    </>
   );
 }
