@@ -28,5 +28,10 @@ begin
  if not (public.canteen_pos(a,'sale',payload)?'duplicate') then raise exception 'Retry';end if;
  begin perform public.canteen_pos(a,'sale',payload||'{"paid":"0"}');raise exception 'Conflict';exception when unique_violation then null;end;
  if (select lines#>>'{0,price}' from public.canteen_sales where request_id=req)::numeric<>10.25 or not exists(select 1 from public.canteen_monthly_balances where student_id=s and billed=67.5 and paid=32.5 and balance=35) then raise exception 'Totals';end if;
+ payload:=jsonb_build_object('student',s,'amount','12','balance','35','request',gen_random_uuid());
+ perform public.collect_canteen(a,payload);
+ if not(public.collect_canteen(a,payload)?'duplicate') then raise exception 'Collection retry';end if;
+ perform public.collect_canteen(a,jsonb_build_object('student',s,'amount','23','balance','23','request',gen_random_uuid()));
+ if not exists(select from public.canteen_student_totals where student_id=s and balance=0 and billed=67.5) then raise exception 'Collection failed';end if;
 end $$;
 rollback;
