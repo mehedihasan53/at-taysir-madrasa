@@ -34,6 +34,16 @@ export async function POST(req) {
       p_action: action,
       p_data: data,
     });
+    if (!r.error && action === "sale") {
+      const sale = await db()
+        .from("canteen_sales")
+        .select("lines,canteen_charges(recorded_at,status),payments(status)")
+        .eq("charge_id", r.data.id)
+        .single();
+      if (sale.error) throw Error();
+      const profile = await lookup({ student: data.student_id });
+      return Response.json({ ...r.data, ...sale.data, profile });
+    }
     if (!r.error) return Response.json(r.data);
     if (r.error.code === "42501") return fail("Forbidden", 403);
     if (

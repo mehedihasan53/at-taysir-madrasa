@@ -55,3 +55,18 @@ test("POS exact cents and allowed payments", () => {
   ])
     assert.ok(!validRequest("sale", { ...sale, ...bad }));
 });
+
+import { productMatches } from "../src/lib/pos.mjs";
+test("active catalog matches Bengali, English and Banglish", () => {
+  for (const [name, english, query] of [
+    ["কেক", "Cake", "kek"],
+    ["বিস্কুট", "Biscuits", "biskut"],
+    ["খাতা", "Notebook", "khata"],
+  ]) {
+    const item = { name, english, active: true };
+    for (const q of [name, english.slice(0, -1), query, query[0]])
+      assert.deepEqual(productMatches([{ ...item, active: false }, item], q), [
+        item,
+      ]);
+  }
+});

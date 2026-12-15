@@ -224,3 +224,49 @@
     break-inside: avoid;
   }
 }
+
+.pos-summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  background: var(--mist);
+  padding: 12px;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.pos-summary strong {
+  color: var(--gd);
+  border-top: 1px solid var(--l);
+  padding-top: 6px;
+}
+.pos #product-options {
+  width: 100%;
+}
+@media print {
+  body:has(.pos-ticket[open])
+    :is(
+      .dash-sidebar,
+      .dash-top,
+      .dash-footer,
+      .crumbs,
+      .dash-skip,
+      .pos-ticket summary,
+      .pos-ticket button
+    ),
+  .pos:has(.pos-ticket[open]) > :not(.pos-ticket) {
+    display: none !important;
+  }
+  body:has(.pos-ticket[open])
+    :is(.dash-shell, .dash-main, .dash-content, .pos, .pos-ticket) {
+    display: block;
+    container-type: normal;
+    background: white;
+    color: black;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+  }
+  .pos-ticket :is(h2, small) {
+    color: black;
+  }
+}

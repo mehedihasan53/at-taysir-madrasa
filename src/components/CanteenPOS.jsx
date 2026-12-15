@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocale } from "./Locale";
 import Lookup, { Identity, posRequest } from "./POSLookup";
-import { bill, cents, validRequest } from "@/lib/pos.mjs";
+import { bill, cents, validRequest, productMatches } from "@/lib/pos.mjs";
 import { methods, money } from "@/lib/finance-policy.mjs";
 
 const ledger = "/dashboard/finance/canteen";
@@ -139,6 +139,75 @@ function Editor({ items, categories, onSave }) {
   );
 }
 
+function ProductSearch({ items, add, name }) {
+  const { pick: p } = useLocale();
+  const [q, set] = useState(""),
+    [index, move] = useState(0);
+  const rows = productMatches(items, q);
+  const active = Math.min(index, rows.length - 1);
+  function choose(i) {
+    add(i);
+    set("");
+  }
+  return (
+    <div style={{ position: "relative" }}>
+      <input
+        type="search"
+        role="combobox"
+        aria-label={p("পণ্য খুঁজুন", "Find product")}
+        placeholder={p("পণ্য খুঁজুন · কেক, Khata…", "Find product · Cake, Khata…")}
+        aria-expanded={!!rows.length}
+        aria-controls="product-options"
+        aria-autocomplete="list"
+        aria-activedescendant={active >= 0 ? "product-" + active : undefined}
+        value={q}
+        onBlur={() => set("")}
+        onChange={(e) => {
+          set(e.target.value);
+          move(0);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") set("");
+          if (!rows.length) return;
+          if (e.key === "Enter") {
+            e.preventDefault();
+            choose(rows[active]);
+          }
+          if (["ArrowDown", "ArrowUp"].includes(e.key)) {
+            e.preventDefault();
+            const n =
+              (active + (e.key === "ArrowDown" ? 1 : -1) + rows.length) %
+              rows.length;
+            move(n);
+            document
+              .getElementById("product-" + n)
+              ?.scrollIntoView({ block: "nearest" });
+          }
+        }}
+      />
+      <div id="product-options" role="listbox" hidden={!rows.length}>
+        {rows.map((i, j) => (
+          <div
+            role="option"
+            id={"product-" + j}
+            aria-selected={active === j}
+            key={i.id}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => choose(i)}
+          >
+            <strong>
+              {name(i)} · ৳{i.price}
+            </strong>
+            <small>{p(bn[i.category] || i.category, i.category)}</small>
+          </div>
+        ))}
+      </div>
+      {q && !rows.length && (
+        <small>{p("পণ্য পাওয়া যায়নি", "No matching product")}</small>
+      )}
+    </div>
+  );
+}
 export default function POS({ actor, products, classes }) {
   const { pick: p } = useLocale();
   const [items, update] = useState(products || []),
@@ -152,6 +221,8 @@ export default function POS({ actor, products, classes }) {
     [pending, hold] = useState(null),
     [busy, setBusy] = useState(false),
     [message, tell] = useState("");
+  const [receipt, setReceipt] = useState(null);
+  const previous = Math.round(Number(student?.balance || 0) * 100);
   const search = useRef(),
     lock = useRef(false);
   const key = "canteen-pos:" + actor;
@@ -232,7 +303,7 @@ export default function POS({ actor, products, classes }) {
     ]);
     return true;
   }
-  async function save() {
+  async function save(stay = false) {
     if (lock.current) return;
     const data = pending || {
       request_id: crypto.randomUUID(),
@@ -268,12 +339,13 @@ export default function POS({ actor, products, classes }) {
       sessionStorage.removeItem(key);
       hold(null);
       change([]);
-      select(null);
+      setReceipt({ ...data, ...result });
+      select(stay ? result.profile : null);
       pay("credit");
       input("");
       via("cash");
       ref("");
-      tell("ok");
+      tell(stay ? "" : "ok");
       requestAnimationFrame(() => search.current?.focus());
     } catch (e) {
       if (["409", "400"].includes(e.message)) {
@@ -295,6 +367,50 @@ export default function POS({ actor, products, classes }) {
           {p("ক্লাসের বকেয়া", "Class dues")}
         </a>
       </header>
+      {receipt && (
+        <details className="pos-box pos-ticket">
+          <summary>
+            {p("শেষ বিল", "Last bill")} · ৳{receipt.total} ·{" "}
+            {p("রসিদ", "Receipt")}
+          </summary>
+          <h2>At-Taysir Hifz Madrasa · {p("ক্যান্টিন", "Canteen")}</h2>
+          <small>
+            {receipt.id} ·{" "}
+            {new Date(receipt.canteen_charges.recorded_at).toLocaleString(
+              "en-GB",
+              { timeZone: "Asia/Dhaka" },
+            )}
+          </small>
+          {receipt.profile ? (
+            <Identity row={{ ...receipt.profile, photo: false }} />
+          ) : (
+            receipt.student_id
+          )}
+          {receipt.lines.map((l, i) => (
+            <div key={i} className="pos-row">
+              {name(l)} · {l.qty} × ৳{l.price}
+              <b>{amount(l.qty * cents(l.price))}</b>
+            </div>
+          ))}
+          <strong>
+            {p("বিল", "Bill")} ৳{receipt.total} · {p("জমা", "Paid")} ৳
+            {receipt.paid}{" "}
+            {Number(receipt.paid) > 0 && p(bn[receipt.method], receipt.method)}{" "}
+            · {p("বাকি", "Due")}{" "}
+            {amount(cents(receipt.total) - cents(receipt.paid))}
+          </strong>
+          {receipt.canteen_charges.status === "void" ||
+          receipt.payments?.status === "void" ? (
+            <b>
+              {p("বাতিল এন্ট্রি · খতিয়ান দেখুন", "Voided entry · check ledger")}
+            </b>
+          ) : (
+            <button onClick={() => window.print()}>
+              {p("রসিদ প্রিন্ট", "Print receipt")}
+            </button>
+          )}
+        </details>
+      )}
       {message && <strong role="status">{messages[message]}</strong>}
       {pending ? (
         <div className="pos-box">
@@ -303,7 +419,11 @@ export default function POS({ actor, products, classes }) {
           <a href={ledger + "/" + pending.student_id}>
             {p("খতিয়ান", "Ledger")}
           </a>
-          <button className="pos-primary" disabled={busy} onClick={save}>
+          <button
+            className="pos-primary"
+            disabled={busy}
+            onClick={() => save()}
+          >
             {busy ? p("সংরক্ষণ হচ্ছে…", "Saving…") : p("আবার পাঠান", "Retry")}
           </button>
         </div>
@@ -360,6 +480,7 @@ export default function POS({ actor, products, classes }) {
             <>
               <div className="pos-layout">
                 <section className="pos-box">
+                  <ProductSearch items={available} add={add} name={name} />{" "}
                   <div className="pos-tabs">
                     {[
                       "",
@@ -449,6 +570,12 @@ export default function POS({ actor, products, classes }) {
                         +
                       </button>
                       <b>{amount(cents(l.price) * l.qty)}</b>
+                      <button
+                        aria-label={p("সরান ", "Remove ") + name(l)}
+                        onClick={() => adjust(i, 0)}
+                      >
+                        ×
+                      </button>
                     </div>
                   ))}
                   {stale && (
@@ -517,19 +644,30 @@ export default function POS({ actor, products, classes }) {
                       />
                     </div>
                   )}
-                  <div className="pos-row" aria-live="polite">
-                    <b>
-                      {p("মোট", "Total")} {amount(total)}
-                    </b>
-                    <span>
-                      {p("নতুন বাকি", "New due")}{" "}
-                      {amount(Math.max(0, total - paid))}
-                    </span>
+                  <div className="pos-summary" aria-live="polite">
+                    <span>{p("আগের বকেয়া", "Previous due")}</span>
+                    <b>{amount(previous)}</b>
+                    <span>{p("বর্তমান বিল", "Current bill")}</span>
+                    <b>{amount(total)}</b>
+                    <span>{p("জমা", "Paid")}</span>
+                    <b>{amount(paid)}</b>
+                    <strong>{p("মোট বকেয়া", "Updated due")}</strong>
+                    <strong>
+                      {student && paid <= total
+                        ? amount(previous + total - paid)
+                        : "—"}
+                    </strong>
                   </div>
+                  <button
+                    disabled={!valid || stale || busy}
+                    onClick={() => save(true)}
+                  >
+                    {p("বিল সংরক্ষণ", "Save bill")}
+                  </button>
                   <button
                     className="pos-primary"
                     disabled={!valid || stale || busy}
-                    onClick={save}
+                    onClick={() => save()}
                   >
                     {p("সংরক্ষণ ও পরবর্তী শিক্ষার্থী", "Save & next student")}
                   </button>

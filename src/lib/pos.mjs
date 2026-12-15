@@ -142,3 +142,31 @@ export function validRequest(action, d) {
     (!d.reference || label(d.reference, 120))
   );
 }
+
+export function productMatches(items, input) {
+  const q = normalize(input),
+    key = sound(q);
+  if (!q) return [];
+  return items
+    .filter((i) => i.active)
+    .map((item) => {
+      const labels = [item.name, item.english].filter(Boolean).map(normalize);
+      const score = labels.some((v) => v === q)
+        ? 0
+        : labels.some((v) => v.startsWith(q))
+          ? 1
+          : labels.some((v) => v.includes(q))
+            ? 2
+            : key &&
+                labels.some((v) =>
+                  v.split(" ").some((w) => sound(w).startsWith(key)),
+                )
+              ? 3
+              : 4;
+      return { item, score };
+    })
+    .filter((r) => r.score < 4)
+    .sort((a, b) => a.score - b.score)
+    .slice(0, 8)
+    .map((r) => r.item);
+}
