@@ -1,4 +1,4 @@
-import { studentCodeForSearch, asciiDigits, isUuid } from "./student-policy.mjs";
+import { studentMatches, studentCodeForSearch, asciiDigits, isUuid } from "./student-policy.mjs";
 import { money, methods } from "./finance-policy.mjs";
 
 const groups = {
@@ -171,4 +171,15 @@ export function productMatches(items, input) {
     .sort((a, b) => a.score - b.score)
     .slice(0, 8)
     .map((r) => r.item);
+}
+
+// Keep the table in sync with phonetic suggestions while typing. Once a
+// suggestion is selected its full ST code uniquely identifies the row.
+export function rosterMatches(row,value){
+ if(studentMatches(row,value))return true;
+ const q=asciiDigits(value).trim();
+ if(/^\d+$/.test(q))return Number(row.roll)===Number(q);
+ if(studentCodeForSearch(q))return false;
+ const entry=indexStudent({student_name:row.student_name??row.name,student_code:row.student_code??row.student_id,roll:row.roll});
+ return suggestions([entry],q).length>0;
 }

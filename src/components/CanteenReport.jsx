@@ -1,5 +1,6 @@
 "use client";
-import StudentSearch from './StudentSearch';import {studentMatches} from '@/lib/student-policy.mjs';
+import StudentSearch from "./StudentSearch";
+import {rosterMatches as studentMatches} from '@/lib/pos.mjs';
 
 import { useState, useRef } from "react";
 import Logo from "./Logo";
@@ -7,7 +8,7 @@ import { useLocale } from "./Locale";
 import { taka } from "@/lib/canteen-report.mjs";
 const base = "/dashboard/canteen/report";
 export default function Report({
-  rows:allRows,
+  rows: allRows,
   range,
   today,
   classes,
@@ -19,7 +20,8 @@ export default function Report({
     logo = useRef();
   const [monthly, toggle] = useState(!!range?.month),
     [status, set] = useState("");
-  const [query,setQuery]=useState("");const rows=allRows.filter(r=>studentMatches(r,query));
+  const [query, setQuery] = useState("");
+  const rows = allRows.filter((r) => studentMatches(r, query));
   const labels = [
     p("শুরুর বাকি", "Opening"),
     p("কেনাকাটা", "Purchases"),
@@ -186,7 +188,7 @@ export default function Report({
           <a href={base}>{p("বর্তমান বকেয়া", "Current dues")}</a>
         </div>
       </form>
-      {!student&&<StudentSearch value={query} onChange={setQuery} count={rows.length}/>}
+      {!student && <StudentSearch students={allRows} onChange={setQuery} />}
       {!range ? (
         <p role="alert">{p("তারিখ যাচাই করুন", "Check dates")}</p>
       ) : !rows.length ? (

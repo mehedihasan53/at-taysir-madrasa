@@ -15,20 +15,26 @@ export async function posRequest(action, data, signal) {
 
 export function Identity({ row }) {
   const { pick } = useLocale();
+  const [failed, hide] = useState(false);
   return (
     <span className="pos-id">
-      {row.photo && (
+      {row.photo && !failed ? (
         <img
           alt=""
+          onError={() => hide(true)}
           width="42"
           height="42"
           src={"/api/students/" + row.student_id + "/photo"}
         />
+      ) : (
+        <span aria-hidden="true" className="student-initial">
+          {row.student_name?.[0]}
+        </span>
       )}
       <span>
         <strong>{row.student_name}</strong>
         <small>
-          {row.class_name} · {pick("রোল", "Roll")} {row.roll} ·{" "}
+          {row.class_name || "—"} · {pick("রোল", "Roll")} {row.roll ?? "—"} ·{" "}
           {row.student_code}
         </small>
       </span>

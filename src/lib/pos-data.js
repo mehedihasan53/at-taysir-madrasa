@@ -25,7 +25,7 @@ const directory = (collection = false) => {
   return collection ? query : query.eq("can_charge", true);
 };
 const caches = new Map();
-async function photos(rows) {
+export async function photos(rows) {
   if (!rows.length) return [];
   const ids = new Set(
     checked(

@@ -4,7 +4,7 @@ import { academicLists } from "@/lib/academic-data";
 import { db, checked } from "@/lib/db";
 import { bangladeshToday, isUuid } from "@/lib/student-policy.mjs";
 import { period, summarize } from "@/lib/canteen-report.mjs";
-import { allRows } from "@/lib/pos-data";
+import { allRows, photos } from "@/lib/pos-data";
 import { cents } from "@/lib/pos.mjs";
 import Report from "@/components/CanteenReport";
 import "@/styles/pos.css";
@@ -111,6 +111,14 @@ export default async function Page({ searchParams }) {
   const rows = range
     ? summarize(await ledger(p.student, p.class), range, dueOnly)
     : [];
+  for (let i = 0; i < rows.length; i += 40) {
+    const chunk = rows.slice(i, i + 40);
+    const flags = await photos(chunk.map((r) => ({ student_id: r.id })));
+    chunk.forEach((r, j) => {
+      r.uuid = r.id;
+      r.hasPhoto = flags[j].photo;
+    });
+  }
   return (
     <Report
       rows={rows}

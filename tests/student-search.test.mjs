@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {studentCodeForSearch, studentMatches} from '../src/lib/student-policy.mjs';
-import {indexStudent,suggestions} from '../src/lib/pos.mjs';
+import {indexStudent,suggestions,rosterMatches} from '../src/lib/pos.mjs';
 
 const roster = [
  {student_name:'Karim', student_code:'ST-0010',roll:1},
@@ -26,3 +26,12 @@ test('names, partial prefix and larger numbers stay searchable',()=>{
  assert.ok(studentMatches(roster[0],'ST-00'));
  assert.ok(studentMatches({name:'রহিম'},'রহি'));
 });
+
+test('autocomplete and filtered rosters agree for phonetic names, roll and exact selection',()=>{
+ const row={student_name:'রহিম',student_code:'ST-0012',roll:3}
+ for(const text of ['র','R','Rahim','Rohim','৩','03','ST-0012']){
+  assert.ok(rosterMatches(row,text),text)
+ }
+ assert.equal(rosterMatches(row,'ST-0003'),false)
+ assert.ok(rosterMatches({name:'Rahim',student_id:'ST-0004'},'রহিম'))
+})

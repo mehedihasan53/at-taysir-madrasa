@@ -34,7 +34,11 @@ export function summarize(invoices, range, dueOnly) {
     const key = i.student_id;
     if (!byStudent.has(key))
       byStudent.set(key, {
-        id: key, student_name:i.student_name, student_code:i.student_code,
+        id: key,
+        roll: i.roll,
+        class_name: i.class_name,
+        student_name: i.student_name,
+        student_code: i.student_code,
         label: [i.student_name, i.student_code, i.class_name, i.roll].join(
           " · ",
         ),
