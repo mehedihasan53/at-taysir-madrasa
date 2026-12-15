@@ -1204,13 +1204,58 @@ create or replace trigger assign_madrasa_student_number before insert or update 
 for each row execute function madrasa_private.assign_student_number();
 commit;
 
+begin;
+create table if not exists public.mark_corrections (
+ id uuid primary key default gen_random_uuid(),
+ exam_id uuid not null references public.exams(id),
+ enrollment_id uuid not null references public.enrollments(id),
+ exam_subject_id uuid not null references public.exam_subjects(id),
+ revision integer not null, actor_uid text not null references public.users(firebase_uid),
+ reason text not null, previous jsonb not null, replacement jsonb not null,
+ created_at timestamptz not null default now(), unique(exam_id,revision)
+);
+alter table public.mark_corrections enable row level security;
+revoke all on public.mark_corrections from public,anon,authenticated,service_role;
+grant select,insert on public.mark_corrections to service_role;
+
+create or replace function public.correct_published_mark(p_actor text,p_exam uuid,p_class uuid,p_revision integer,p_cell jsonb,p_reason text)
+returns integer language plpgsql security invoker set search_path='' as $$
+declare m public.marks%rowtype; n integer; sc numeric:=(p_cell->>'score')::numeric; ab boolean:=(p_cell->>'absent')::boolean;
+begin
+ perform public.assert_madrasa_student_admin(p_actor);
+ if length(trim(coalesce(p_reason,''))) not between 3 and 300 or ab is null then
+  raise exception 'Invalid correction' using errcode='23514';
+ end if;
+ select revision into n from public.exams where id=p_exam and status='published' for update;
+ if not found or n is distinct from p_revision then raise exception 'Stale exam' using errcode='40001'; end if;
+ select a.* into m from public.marks a
+ join public.exam_subjects s on s.id=a.exam_subject_id and s.exam_id=p_exam and s.class_id=p_class
+ join public.exam_roster r on r.exam_id=p_exam and r.class_id=p_class and r.enrollment_id=a.enrollment_id
+ where a.status='active' and a.class_id=p_class and a.enrollment_id=(p_cell->>'enrollment_id')::uuid
+ and a.exam_subject_id=(p_cell->>'exam_subject_id')::uuid
+ and ((ab and sc is null) or (not ab and sc between 0 and s.maximum_marks and sc=round(sc,2))) for update of a;
+ if not found or (m.score,m.absent) is not distinct from (sc,ab) then raise exception 'Invalid correction' using errcode='23514';end if;
+ insert into public.mark_corrections(exam_id,enrollment_id,exam_subject_id,revision,actor_uid,reason,previous,replacement)
+ values(p_exam,m.enrollment_id,m.exam_subject_id,n+1,p_actor,trim(p_reason),
+ jsonb_build_object('score',m.score,'absent',m.absent,'actor',m.entered_by,'updated_at',m.updated_at),
+ jsonb_build_object('score',sc,'absent',ab));
+ update public.marks set score=sc,absent=ab,entered_by=p_actor,updated_at=clock_timestamp()
+ where enrollment_id=m.enrollment_id and exam_subject_id=m.exam_subject_id;
+ update public.exams set revision=n+1 where id=p_exam;
+ insert into public.audit_logs(actor_uid,action,target) values(p_actor,'published_mark_corrected',p_exam::text);
+ return n+1;
+end $$;
+revoke all on function public.correct_published_mark(text,uuid,uuid,integer,jsonb,text) from public,anon,authenticated;
+grant execute on function public.correct_published_mark(text,uuid,uuid,integer,jsonb,text) to service_role;
+commit;
+
 -- V6.2: fail closed on missing application relations and exposed views/RPCs.
 -- No student or financial records are modified.
 begin;
 create or replace function public.madrasa_release_health() returns jsonb language sql stable security invoker set search_path='' as $$
- with expected_tables(name) as (select unnest(array['academic_years','audit_logs','auth_rate_limits','auth_sessions','canteen_products','canteen_sales','canteen_charges','cash_entries','classes','enrollments','exam_roster','exam_subjects','exams','fee_rates','fee_types','grade_bands','grade_scales','hifz_members','hifz_progress','hifz_revisions','invoices','marks','notices','payments','students','subjects','teachers','users','whatsapp_campaigns','whatsapp_consents','whatsapp_delivery_events','whatsapp_outbox']::text[])),
+ with expected_tables(name) as (select unnest(array['mark_corrections','academic_years','audit_logs','auth_rate_limits','auth_sessions','canteen_products','canteen_sales','canteen_charges','cash_entries','classes','enrollments','exam_roster','exam_subjects','exams','fee_rates','fee_types','grade_bands','grade_scales','hifz_members','hifz_progress','hifz_revisions','invoices','marks','notices','payments','students','subjects','teachers','users','whatsapp_campaigns','whatsapp_consents','whatsapp_delivery_events','whatsapp_outbox']::text[])),
  expected_views(name) as (select unnest(array['canteen_charge_history','canteen_monthly_balances','canteen_student_directory','canteen_student_invoices','canteen_student_totals','finance_invoice_balances','hifz_directory','hifz_history']::text[])),
- expected_functions(name) as (select unnest(array['approve_madrasa_user','assert_madrasa_student_admin','change_madrasa_account_status','check_madrasa_original_exam','close_madrasa_session','consume_madrasa_rate_limit','create_madrasa_original_exam','create_madrasa_year','log_madrasa_user_creation','madrasa_finance_amount','madrasa_finance_summary','madrasa_notice_write','madrasa_release_health','madrasa_whatsapp_admin','madrasa_whatsapp_claim','madrasa_whatsapp_consent','madrasa_whatsapp_delivery','madrasa_whatsapp_enqueue','madrasa_whatsapp_finish','collect_canteen','canteen_pos','manage_madrasa_canteen','manage_madrasa_finance','manage_madrasa_hifz','manage_madrasa_results','open_madrasa_session','original_madrasa_subjects','promote_madrasa_class','protect_exam_maximum','protect_madrasa_exam_roster','record_madrasa_denied','record_madrasa_login','save_madrasa_academic','save_madrasa_marks','save_madrasa_student','set_madrasa_student_photo','set_madrasa_teacher_photo','validate_madrasa_marks']::text[])),
+ expected_functions(name) as (select unnest(array['correct_published_mark','approve_madrasa_user','assert_madrasa_student_admin','change_madrasa_account_status','check_madrasa_original_exam','close_madrasa_session','consume_madrasa_rate_limit','create_madrasa_original_exam','create_madrasa_year','log_madrasa_user_creation','madrasa_finance_amount','madrasa_finance_summary','madrasa_notice_write','madrasa_release_health','madrasa_whatsapp_admin','madrasa_whatsapp_claim','madrasa_whatsapp_consent','madrasa_whatsapp_delivery','madrasa_whatsapp_enqueue','madrasa_whatsapp_finish','collect_canteen','canteen_pos','manage_madrasa_canteen','manage_madrasa_finance','manage_madrasa_hifz','manage_madrasa_results','open_madrasa_session','original_madrasa_subjects','promote_madrasa_class','protect_exam_maximum','protect_madrasa_exam_roster','record_madrasa_denied','record_madrasa_login','save_madrasa_academic','save_madrasa_marks','save_madrasa_student','set_madrasa_student_photo','set_madrasa_teacher_photo','validate_madrasa_marks']::text[])),
  relations as (select c.oid,c.relname,c.relkind,c.relrowsecurity,c.reloptions from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='public'),
  routines as (select p.oid,p.proname from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='public'),
  table_checks as (select not exists(select 1 from expected_tables e left join relations r on r.relname=e.name and r.relkind in ('r','p') where r.oid is null or not r.relrowsecurity or has_table_privilege('anon',r.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') or has_table_privilege('authenticated',r.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')) as ok),

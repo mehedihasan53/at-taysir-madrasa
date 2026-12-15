@@ -114,3 +114,15 @@ Credit is the default. Payments apply to this sale's monthly invoice. Use Ledger
 For a database already on 029 apply 031_canteen_collection.sql followed by the updated 027_release_verification.sql. Run the rollback fixture 030 only after 031 on a disposable database. Collections allocate oldest first, with one payment per invoice under the same reference. Reports use posted entries and Dhaka transaction dates, not invoice months. The outstanding filter selects students owing today, while closing shows the balance at period end. Class filters apply to the invoice enrollment. PDF text is shaped locally using Hind Siliguri and embedded as vector glyphs with Unicode mappings.
 
 Apply 032_short_student_ids.sql once on existing installations. The private registry reserves each ST number permanently, including after student removal. Keep madrasa_private in backups. Internal UUIDs remain the relationship keys.
+
+## Academic results and corrections
+
+For existing installations through 032, apply supabase/033_result_corrections.sql followed by supabase/027_release_verification.sql before deploying. Fresh installations use supabase/setup_all.sql. Include mark_corrections in protected database backups. Run 034_verify_result_corrections_rollback.sql only on a disposable migrated test database. Even rolled-back inserts may consume sequence values.
+
+1. An administrator creates an exam in /dashboard/exams. Choose the original template for the seven supported classes or configure subjects and a separate grade scale. Activation freezes the eligible enrollment roster.
+2. Active teachers and administrators use /dashboard/marks. Select year, exam, class and subject. Save all edited cells before navigating. A revision conflict requires reloading and reviewing the changes.
+3. Open /dashboard/results/database to review progress and ranks. Class exports include the whole class regardless of search. Incomplete rows have no final result. Publication checks every configured class and locks normal editing.
+4. Published marks can be corrected individually by administrators with a reason. The SQL function locks the exam, checks its revision and records the previous and replacement values without reopening it. Corrections immediately affect ranks and newly generated reports. Previously downloaded PDFs remain unchanged.
+5. Student profiles use enrollment history and retain admin-only access. Original-template sheets reuse the reference React component and grading code. Parents' names are included only in authorized admin views. Custom scales retain their own configured grading and layout. PDF exports are rendered locally as A4 images, as in the standalone generator. Bulk export creates a ZIP. Allow a new tab for print preview.
+
+Run npm test for grading, rank, access and input checks. Integration testing requires separate non-production credentials. Never point test scripts at an operational database.

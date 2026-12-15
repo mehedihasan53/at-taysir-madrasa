@@ -1,0 +1,462 @@
+/* Scoped print rules from reference/result-generator/src/App.css. */
+.academic-paper {
+  box-sizing: border-box;
+  width: 210mm;
+  height: 297mm;
+  background: white;
+  color: #16302a;
+  font:
+    14px/1.4 "Hind Siliguri",
+    "Noto Sans Bengali",
+    sans-serif;
+  position: relative;
+  & * {
+    box-sizing: border-box;
+  }
+  & table {
+    margin: 0;
+    color: inherit;
+  }
+  & h2,
+  & h3 {
+    margin: 0;
+  }
+  .result-sheet {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform-origin: top center;
+    flex: none;
+    width: 210mm;
+    height: 297mm;
+    background: #fff;
+    padding: 9mm 11mm;
+    margin: 0;
+    font-size: 12.5px;
+    display: flex;
+    flex-direction: column;
+    color: #16302a;
+    isolation: isolate;
+  }
+
+  .sheet-border-art {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .sheet-border-art .border-outer {
+    fill: none;
+    stroke: #0b5345;
+    stroke-width: 0.65;
+  }
+
+  .sheet-border-art .border-inner {
+    fill: none;
+    stroke: #b8892b;
+    stroke-width: 0.3;
+  }
+
+  .sheet-border-art .border-corner {
+    fill: none;
+    stroke: #b8892b;
+    stroke-width: 0.55;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .sheet-border-art .border-corner circle {
+    fill: #0b5345;
+    stroke: #b8892b;
+    stroke-width: 0.4;
+  }
+
+  .result-sheet > :not(.sheet-border-art) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .sheet-header {
+    background: #0b5345;
+    color: #fff;
+    text-align: center;
+    padding: 10px 8px 9px;
+    border-bottom: 4px solid #b8892b;
+  }
+
+  .bismillah {
+    display: block;
+    margin: 0 0 4px;
+    font-size: 18px;
+    line-height: 1.4;
+    font-family: "Noto Naskh Arabic", "Amiri", "Times New Roman", serif;
+    color: #fff;
+    direction: rtl;
+    unicode-bidi: plaintext;
+    letter-spacing: 0.03em;
+  }
+
+  .result-sheet h2 {
+    margin: 0;
+    font-size: 28px;
+    line-height: 1.25;
+  }
+
+  .sheet-address {
+    font-size: 12.5px;
+    opacity: 0.92;
+  }
+
+  .exam-heading {
+    text-align: center;
+    margin: 8px 0;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .exam-heading span {
+    display: inline-block;
+    background: #f4e9ce;
+    border: 1px solid #b8892b;
+    color: #6b4d0b;
+    border-radius: 20px;
+    padding: 2px 20px;
+    margin-right: 6px;
+  }
+
+  .exam-heading em {
+    font-style: normal;
+    color: #0b5345;
+    font-size: 16px;
+  }
+
+  .sheet-middle {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 9px;
+  }
+
+  .student-profile {
+    flex: 1;
+    border: 1px solid #0b5345;
+    border-radius: 6px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: stretch;
+  }
+
+  .student-profile > div {
+    padding: 5px 9px;
+    border-bottom: 1px solid #d0ddd8;
+    font-size: 12.5px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .student-profile > div:nth-child(odd) {
+    border-right: 1px solid #d0ddd8;
+  }
+
+  .student-profile > div.wide {
+    grid-column: 1 / -1;
+    border-right: 0;
+  }
+
+  .student-profile small {
+    font-size: 10.5px;
+    color: #5a6e68;
+  }
+
+  .student-profile b {
+    font-size: 14px;
+  }
+
+  .sheet-grades {
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+
+  .sheet-grades th,
+  .sheet-grades td {
+    border: 1px solid #8aa;
+    padding: 1px 7px;
+    text-align: center;
+  }
+
+  .sheet-grades th,
+  .marks-table th {
+    background: #dcebe5;
+    color: #0b5345;
+  }
+
+  .marks-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .marks-table th,
+  .marks-table td {
+    border: 1px solid #6b8a82;
+    padding: 8px 4px;
+    text-align: center;
+  }
+
+  .marks-table td:first-child {
+    text-align: left;
+    font-weight: 600;
+    padding-left: 8px;
+  }
+
+  .marks-table tbody tr:nth-child(even) td {
+    background: #f6faf8;
+  }
+
+  .result-sheet .failed {
+    color: #b3261e !important;
+    font-weight: 700;
+  }
+
+  .result-summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .result-summary > div {
+    border: 1px solid #0b5345;
+    border-top: 4px solid #b8892b;
+    border-radius: 5px;
+    text-align: center;
+    padding: 5px 2px;
+  }
+
+  .result-summary small {
+    display: block;
+    font-size: 11.5px;
+    color: #5a6e68;
+  }
+
+  .result-summary b {
+    font-size: 17px;
+    color: #0b5345;
+  }
+
+  .sheet-bottom {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-top: 10px;
+  }
+
+  .merit-position {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 10px;
+    border: 1px solid #0b5345;
+    border-left: 3px solid #b8892b;
+    border-radius: 5px;
+    color: #16302a;
+  }
+
+  .merit-position h3 {
+    margin: 0;
+    color: #0b5345;
+    font-size: 13px;
+  }
+
+  .merit-position-options {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 24px;
+  }
+
+  .merit-position-options > div {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  .merit-position-options small {
+    color: #5a6e68;
+    font-size: 10px;
+  }
+
+  .merit-checkbox {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 1.4px solid #31594e;
+    border-radius: 2px;
+    background: #fff;
+    flex: none;
+  }
+
+  .sheet-footer-message {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 8px;
+    padding: 8px 0 0;
+    color: #5a6e68;
+    border-top: 1px solid #d0ddd8;
+    flex-shrink: 0;
+  }
+
+  .footer-item {
+    min-width: 0;
+    font-size: 9px;
+    line-height: 1.5;
+  }
+
+  .footer-left {
+    text-align: left;
+  }
+
+  .footer-middle {
+    text-align: center;
+  }
+
+  .footer-right {
+    text-align: right;
+  }
+
+  .footer-quote {
+    margin-bottom: 2px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #49665e;
+    font-family: "Noto Naskh Arabic", "Amiri", "Times New Roman", serif;
+    direction: rtl;
+    unicode-bidi: plaintext;
+  }
+
+  .signatures {
+    display: flex;
+    gap: 22px;
+    padding-top: 12px;
+    flex-shrink: 0;
+  }
+
+  .signatures div {
+    flex: 1;
+    text-align: center;
+    border-top: 1.2px solid #16302a;
+    padding-top: 3px;
+    font-size: 12.5px;
+  }
+
+  .guidance-note {
+    padding: 7px 9px;
+    border: 1px solid #d5e0dc;
+    border-left: 3px solid #b8892b;
+    border-radius: 4px;
+    background: #f7f9f8;
+    color: #496159;
+    font-size: 9px;
+    line-height: 1.35;
+  }
+
+  .guidance-note h3 {
+    margin: 0 0 3px;
+    color: #31594e;
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+
+  .guidance-rows {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding-left: 14px;
+  }
+
+  .guidance-rows li {
+    padding-left: 2px;
+    color: #496159;
+  }
+
+  .guidance-rows li + li {
+    margin-top: 2px;
+  }
+
+  & .result-sheet {
+    position: relative;
+    left: auto;
+  }
+  & .marks-table td {
+    padding-block: 5px;
+  }
+  & .marks-table {
+    font-size: 12.5px;
+  }
+  & .merit-checkbox {
+    background: white;
+  }
+  &.rank-1 .merit-position-options div:nth-child(1) span,
+  &.rank-2 .merit-position-options div:nth-child(2) span,
+  &.rank-3 .merit-position-options div:nth-child(3) span {
+    background: #16302a;
+  }
+  & .paper-id {
+    position: absolute;
+    bottom: 6mm;
+    left: 11mm;
+    font-size: 11px;
+  }
+  &.compact .marks-table td {
+    padding-block: 2px;
+  }
+}
+.academic-preview {
+  overflow: auto;
+  container-type: inline-size;
+  max-width: 100%;
+  border: 1px solid var(--l);
+  margin-block: 12px;
+}
+.academic-export {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  background: white;
+  color: #16302a;
+}
+.academic-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-block: 12px;
+}
+.academic-paper .custom-card {
+  padding: 12mm;
+}
+.academic-paper .custom-card table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.academic-paper .custom-card :is(td, th) {
+  padding: 6px;
+  border: 1px solid #9fbab2;
+  overflow-wrap: anywhere;
+}
+
+.academic-preview .academic-paper {
+  zoom: min(1, calc(100cqw / 794px));
+}
+.result-module {
+  min-width: 0;
+  max-width: 100%;
+}

@@ -1,4 +1,242 @@
-'use client';
-import StudentSearch from './StudentSearch';import {rosterMatches as studentMatches} from '@/lib/pos.mjs';
-import {useState} from 'react';import {B,useLocale} from './Locale';import {databaseResults} from '@/lib/legacy-result-policy.mjs';
-export default function ResultSheets({data}){const {t,pick}=useLocale(),[selected,setSelected]=useState('all');const [query,setQuery]=useState('');const rows=databaseResults(data).filter(r=>studentMatches(r,query)),published=data.exam.status==='published';return <div className="result-module"><section className="dash-panel result-no-print"><h2>{data.exam.name} · {t(data.klass.name)}</h2><StudentSearch students={data.roster} onChange={v=>{setQuery(v);setSelected('all')}}/><p>{data.originalRules?<B bn="মূল Result Generator-এর বিষয় ও GPA নিয়ম। অনুপস্থিত = ০; অসম্পূর্ণ ফলাফল প্রকাশ করা যায় না।" en="Original generator subject and GPA rules. Absence counts as zero; incomplete results cannot be published."/>:<B bn="বর্তমান হিসাব: মোট নম্বরের শতকরা গ্রেড; প্রতিটি বিষয়ে পাশ করতে হবে। সম্পূর্ণ ও উত্তীর্ণদের মধ্যে মোট নম্বরে মেধা স্থান, সমান নম্বরে সমান স্থান। এটি পুরোনো generator-এর যাচাইকৃত নিয়ম নয়।" en="Current provisional rules: grade by total percentage; pass every subject. Rank complete passing students by total marks, with shared ranks for ties. These are not verified legacy rules."/>}</p><div className="result-scroll" tabIndex={0} role="region" aria-label="??????????? ???? ????? / Scrollable data table"><table className="dash-table"><thead><tr>{[['রোল','Roll'],['নাম','Name'],['মোট','Total'],[data.originalRules?'GPA':'গ্রেড',data.originalRules?'GPA':'Grade'],['মেধা স্থান','Merit'],['অবস্থা','Status']].map(([bn,en])=><th key={en}><B bn={bn} en={en}/></th>)}</tr></thead><tbody>{rows.map(r=><tr key={r.enrollment_id}><td>{r.roll}</td><td>{r.student_name}<small>{r.student_code}</small></td><td>{r.total}/{r.maximum}</td><td>{data.originalRules?(r.gpa?.toFixed(2)??'—'):(r.grade??'—')}</td><td>{r.rank??'—'}</td><td>{!r.complete?pick('অসম্পূর্ণ','Incomplete'):r.passed?pick('উত্তীর্ণ','Pass'):pick('অনুত্তীর্ণ','Fail')}</td></tr>)}</tbody></table></div><label><B bn="রেজাল্ট শিট" en="Result sheet"/> <select value={selected} onChange={e=>setSelected(e.target.value)}><option value="all">{pick('সব শিক্ষার্থী','All students')}</option>{rows.map(r=><option key={r.enrollment_id} value={r.enrollment_id}>{r.roll} · {r.student_name} · {r.student_code}</option>)}</select></label> <button type="button" className="dash-button primary" disabled={!rows.length} onClick={()=>window.print()}><B bn="প্রিন্ট / PDF" en="Print / PDF"/></button></section><div className="result-print-area">{rows.filter(r=>selected==='all'||r.enrollment_id===selected).map(r=><article className="result-sheet" key={r.enrollment_id}><header><div lang="ar" dir="rtl">التيسير حفظ مدرسة</div><h1><B bn="আত্-তাইসির হিফজ মাদ্রাসা" en="At-Taysir Hifz Madrasa"/></h1><p><B bn="কবিরপুর রোড, পাগলাবাজার, সিটি মার্কেট, আশুলিয়া, ঢাকা" en="Kabirpur Road, Paglabazar, City Market, Ashulia, Dhaka"/></p><h2>{data.exam.name} · {data.exam.academic_years?.name}</h2><strong><B bn="একাডেমিক ফলাফল" en="Academic result"/></strong>{!published&&<p className="result-draft"><B bn="খসড়া — প্রকাশিত নয়" en="DRAFT — NOT PUBLISHED"/></p>}</header><div className="result-meta"><p><B bn="নাম" en="Name"/>: {r.student_name}</p><p><B bn="রোল" en="Roll"/>: {r.roll}</p><p><B bn="শ্রেণি" en="Class"/>: {t(data.klass.name)}</p><p>ID: {r.student_code}</p></div><table><thead><tr>{[['বিষয়','Subject'],['পূর্ণমান','Full'],['পাশ','Pass'],['প্রাপ্ত','Score'],['সর্বোচ্চ','Highest'],['গ্রেড','Grade']].map(([bn,en])=><th key={en}><B bn={bn} en={en}/></th>)}</tr></thead><tbody>{r.details.map(s=><tr key={s.id}><td>{s.name}</td><td>{s.maximum_marks}</td><td>{s.pass_marks}</td><td>{s.absent?pick('অনুপস্থিত','Absent'):s.score??'—'}</td><td>{s.highest??'—'}</td><td>{s.grade??'—'}</td></tr>)}</tbody></table><div className="result-meta"><p><B bn="মোট" en="Total"/>: {r.total}/{r.maximum}</p><p><B bn="শতকরা" en="Percentage"/>: {r.complete?r.percent+'%':'—'}</p><p>{data.originalRules?'GPA':<B bn="গ্রেড" en="Grade"/>}: {data.originalRules?(r.gpa?.toFixed(2)??'—'):(r.grade??'—')}</p><p><B bn="মেধা স্থান" en="Merit"/>: {r.rank??'—'}</p><p><B bn="ফলাফল" en="Result"/>: {!r.complete?pick('অসম্পূর্ণ','Incomplete'):r.passed?pick('উত্তীর্ণ','Pass'):pick('অনুত্তীর্ণ','Fail')}</p></div><div className="result-sign"><span><B bn="শ্রেণি শিক্ষক" en="Class teacher"/></span><span><B bn="পরিচালক" en="Director"/></span></div></article>)}</div></div>}
+"use client";
+import CorrectMark from "./CorrectMark";
+import { useMemo, useState } from "react";
+import { useLocale, B } from "./Locale";
+import { academicReport } from "@/lib/academic-report.mjs";
+import { rosterMatches } from "@/lib/pos.mjs";
+import AcademicCard from "./AcademicCard";
+import StudentSearch from "./StudentSearch";
+
+export default function ResultSheets({ data, individual, manage }) {
+  const { pick: p, t } = useLocale();
+  const { exam, klass, originalRules } = individual || data;
+  const report = useMemo(
+    () => (individual ? { rows: [individual.row] } : academicReport(data)),
+    [data, individual],
+  );
+  const [q, query] = useState(""),
+    [selected, select] = useState(""),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(false);
+  const rows = report.rows.filter((r) => rosterMatches(r, q));
+  const row = rows.find((r) => r.enrollment_id === selected) || rows[0];
+  const base = { exam, klass, originalRules };
+  async function download(mode) {
+    const preview =
+      mode === "print" ? window.open("about:blank", "_blank") : null;
+    if (mode === "print" && !preview) {
+      setError(true);
+      return;
+    }
+    setBusy(true);
+    setError(false);
+    try {
+      await (
+        await import("./AcademicExport")
+      ).exportResults(
+        base,
+        ["class", "zip"].includes(mode) ? report.rows : [row],
+        mode,
+        preview,
+      );
+    } catch {
+      preview?.close();
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const status = {
+    draft: p("খসড়া", "Draft"),
+    incomplete: p("অসম্পূর্ণ", "Incomplete"),
+    ready: p("পর্যালোচনার জন্য প্রস্তুত", "Ready for review"),
+    published: p("প্রকাশিত ও লক করা", "Published and locked"),
+  };
+  return (
+    <section className="result-module dash-panel">
+      {!individual && (
+        <>
+          <h2>
+            {exam.name} · {t(klass.name)} · {status[report.status]}
+          </h2>
+          <p>
+            {p("সম্পূর্ণ", "Complete")} {report.complete}/{report.rows.length} ·{" "}
+            {p("উত্তীর্ণ", "Passed")} {report.passed} · {p("অনুত্তীর্ণ", "Failed")}{" "}
+            {report.complete - report.passed}
+          </p>
+          <div className="marks-progress">
+            {report.progress.map((s) => (
+              <span key={s.id}>
+                {s.name}{" "}
+                <strong>
+                  {s.entered}/{report.rows.length}
+                </strong>
+              </span>
+            ))}
+          </div>
+          {exam.status === "active" && (
+            <a
+              className="dash-button"
+              href={"/dashboard/marks?exam=" + exam.id + "&class=" + klass.id}
+            >
+              {p("নম্বর এন্ট্রি", "Enter marks")}
+            </a>
+          )}
+          <StudentSearch
+            students={data.roster}
+            onChange={(v) => {
+              query(v);
+              select("");
+            }}
+          />
+          <div
+            className="result-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label={p("ফলাফল", "Results")}
+          >
+            <table className="dash-table">
+              <thead>
+                <tr>
+                  {[
+                    p("রোল", "Roll"),
+                    p("নাম", "Name"),
+                    p("মোট", "Total"),
+                    "%",
+                    originalRules ? "GPA" : p("গ্রেড", "Grade"),
+                    p("স্থান", "Rank"),
+                    p("অবস্থা", "Status"),
+                  ].map((h) => (
+                    <th key={h}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.enrollment_id}>
+                    <td>{r.roll}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="dash-button"
+                        aria-pressed={row === r}
+                        onClick={() => select(r.enrollment_id)}
+                      >
+                        {r.student_name} · {r.student_code}
+                      </button>
+                    </td>
+                    <td>{r.complete ? r.total + "/" + r.maximum : "—"}</td>
+                    <td>{r.complete ? r.percent : "—"}</td>
+                    <td>{r.gpa?.toFixed(2) ?? r.grade ?? "—"}</td>
+                    <td>{r.rank ?? "—"}</td>
+                    <td>
+                      {!r.complete
+                        ? status.incomplete
+                        : r.passed
+                          ? p("উত্তীর্ণ", "Pass")
+                          : p("অনুত্তীর্ণ", "Fail")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="academic-actions">
+            <button
+              className="dash-button"
+              disabled={busy || !report.rows.length}
+              onClick={() => download("class")}
+            >
+              {p("পুরো ক্লাস PDF", "Full class PDF")}
+            </button>
+            <button
+              className="dash-button"
+              disabled={busy || report.complete !== report.rows.length}
+              onClick={() => download("zip")}
+            >
+              {p("সব মার্কশিট ZIP", "All marksheets ZIP")}
+            </button>
+          </div>
+        </>
+      )}
+      {!originalRules && (
+        <p>
+          {p(
+            "এই পরীক্ষার নিজস্ব গ্রেড স্কেল প্রযোজ্য।",
+            "This exam uses its configured grade scale.",
+          )}
+        </p>
+      )}
+      {row && (
+        <>
+          <h3>
+            {row.student_name} · {row.student_code} ·{" "}
+            {row.complete
+              ? (row.gpa?.toFixed(2) ?? row.grade ?? "—")
+              : status.incomplete}
+          </h3>
+          <p>
+            {row.complete && (
+              <>
+                {row.total}/{row.maximum} · {row.percent}% ·{" "}
+                {p("মেধা স্থান", "Rank")} {row.rank ?? "—"} ·{" "}
+                {row.passed ? p("উত্তীর্ণ", "Pass") : p("অনুত্তীর্ণ", "Fail")}
+              </>
+            )}
+          </p>
+          <p>
+            {row.details
+              .filter((d) => !d.pass)
+              .map(
+                (d) =>
+                  d.name +
+                  " — " +
+                  (!d.entered
+                    ? p("বাকি", "Missing")
+                    : d.absent
+                      ? p("অনুপস্থিত", "Absent")
+                      : p("ফেল", "Failed")),
+              )
+              .join(" · ")}
+          </p>
+          <div className="academic-actions">
+            <button
+              className="dash-button primary"
+              disabled={busy || !row.complete}
+              onClick={() => download("single")}
+            >
+              {p("মার্কশিট PDF", "Marksheet PDF")}
+            </button>
+            <button
+              className="dash-button"
+              disabled={busy || !row.complete}
+              onClick={() => download("print")}
+            >
+              {p("প্রিন্ট প্রিভিউ", "Print preview")}
+            </button>
+          </div>
+          {manage && exam.status === "published" && (
+            <CorrectMark key={row.enrollment_id} {...{ exam, klass, row }} />
+          )}
+          <div
+            className="academic-preview"
+            role="region"
+            aria-label={p("মার্কশিট", "Marksheet")}
+            tabIndex={0}
+          >
+            <AcademicCard {...base} row={row} />
+          </div>
+        </>
+      )}
+      {busy && <p role="status">{p("তৈরি হচ্ছে…", "Preparing…")}</p>}
+      {error && (
+        <p role="alert">
+          {p(
+            "PDF তৈরি করা যায়নি। A4 বিন্যাস পরীক্ষা করুন।",
+            "Could not export. Check A4 layout.",
+          )}
+        </p>
+      )}
+    </section>
+  );
+}
