@@ -49,7 +49,10 @@ export default function StudentSearch({
     return () => form.removeEventListener("change", update);
   }, [scope]);
   useEffect(() => {
-    if (!open || !q.trim()) return;
+    if (!open || !q.trim()) {
+      pending.current = false;
+      return;
+    }
     const controller = new AbortController();
     const timer = setTimeout(
       async () => {
@@ -57,6 +60,7 @@ export default function StudentSearch({
           let result;
           if (index) result = suggestions(index, q);
           else {
+            status("loading");
             const fields = new FormData(ref.current.form);
             const response = await fetch("/api/students/search", {
               method: "POST",
@@ -75,7 +79,9 @@ export default function StudentSearch({
             result = await response.json();
           }
           if (controller.signal.aborted) return;
-          if (pending.current && result.length) {
+          const submit = pending.current;
+          pending.current = false;
+          if (submit && result.length) {
             choose(result[0]);
             return;
           }
@@ -83,7 +89,10 @@ export default function StudentSearch({
           move(0);
           status(result.length ? "" : "empty");
         } catch {
-          if (!controller.signal.aborted) status("error");
+          if (!controller.signal.aborted) {
+            pending.current = false;
+            status("error");
+          }
         }
       },
       index ? 0 : 180,
@@ -163,7 +172,13 @@ export default function StudentSearch({
                 ?.scrollIntoView({ block: "nearest" });
             }
           }
-          if (e.key === "Enter" && open && q.trim() && !expanded && !state) {
+          if (
+            e.key === "Enter" &&
+            open &&
+            q.trim() &&
+            !expanded &&
+            (!state || state === "loading")
+          ) {
             e.preventDefault();
             pending.current = true;
             return;
@@ -180,24 +195,27 @@ export default function StudentSearch({
         aria-label={p("শিক্ষার্থী", "Students")}
         hidden={!expanded}
       >
-        {rows.map((r, i) => (
-          <div
-            key={r.student_code}
-            id={id + "-" + i}
-            role="option"
-            aria-selected={active === i}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => choose(r)}
-          >
-            <Identity row={r} />
-          </div>
-        ))}
+        {expanded &&
+          rows.map((r, i) => (
+            <div
+              key={r.student_code}
+              id={id + "-" + i}
+              role="option"
+              aria-selected={active === i}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => choose(r)}
+            >
+              <Identity row={r} />
+            </div>
+          ))}
       </div>
       {open && q.trim() && state && (
         <small role="status">
-          {state === "error"
-            ? p("আবার চেষ্টা করুন", "Try again")
-            : p("কাউকে পাওয়া যায়নি", "No matches")}
+          {state === "loading"
+            ? p("খোঁজা হচ্ছে…", "Searching…")
+            : state === "error"
+              ? p("আবার চেষ্টা করুন", "Try again")
+              : p("কাউকে পাওয়া যায়নি", "No matches")}
         </small>
       )}
     </div>

@@ -163,7 +163,7 @@ export default function Lookup({
           aria-label={p("ফলাফল", "Matches")}
           hidden={!visible}
         >
-          {!classId &&
+          {visible &&
             rows.map((row, i) => (
               <div
                 key={row.student_id}
