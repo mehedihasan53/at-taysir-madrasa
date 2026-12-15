@@ -1026,13 +1026,105 @@ revoke all on function public.open_madrasa_session(text,text),public.close_madra
 grant execute on function public.open_madrasa_session(text,text),public.close_madrasa_session(text),public.record_madrasa_denied(text,text),public.madrasa_release_health() to service_role;
 commit;
 
+begin;
+create table if not exists public.canteen_products(
+ id uuid primary key default gen_random_uuid(), seed text unique,
+ name text not null check(length(trim(name)) between 1 and 60),
+ english text check(length(english)<=60), category text not null check(length(trim(category)) between 1 and 40),
+ price numeric(12,2) check(price>0), active boolean not null default false,
+ revision int not null default 1, check(not active or price is not null)
+);
+insert into public.canteen_products(seed,name,english,category)
+select en,bn,en,cat from (values
+ ('Chips','চিপস','Snacks'),('Biscuits','বিস্কুট','Snacks'),('Chocolate','চকলেট','Snacks'),
+ ('Cake','কেক','Snacks'),('Bread','পাউরুটি','Snacks'),('Water','পানি','Drinks'),('Juice','জুস','Drinks'),
+ ('Notebook','খাতা','Stationery'),('Pen','কলম','Stationery'),('Pencil','পেন্সিল','Stationery'),
+ ('Eraser','রাবার','Stationery'),('Sharpener','শার্পনার','Stationery'),('Ruler','স্কেল','Stationery')
+) v(en,bn,cat) on conflict(seed) do nothing;
+create table if not exists public.canteen_sales(
+ request_id uuid primary key, charge_id uuid unique not null references public.canteen_charges,
+ payment_id uuid unique references public.payments, student_id uuid not null references public.students,
+ actor text not null references public.users(firebase_uid), payload jsonb not null, lines jsonb not null
+);
+create index if not exists pos_student_sales on public.canteen_sales(student_id);
+create index if not exists pos_current_enrollment on public.enrollments(student_id,status,academic_year_id);
+create index if not exists pos_class_roll on public.enrollments(class_id,roll) where status='active';
+alter table public.canteen_products enable row level security;
+alter table public.canteen_sales enable row level security;
+revoke all on public.canteen_products,public.canteen_sales from public,anon,authenticated,service_role;
+grant select on public.canteen_products,public.canteen_sales to service_role;
+
+create or replace function public.canteen_pos(p_actor text,p_action text,p_data jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+ product public.canteen_products%rowtype; sale public.canteen_sales%rowtype;
+ req uuid; sid uuid; eid uuid; pid uuid; paid numeric; total numeric:=0;
+ line jsonb; qty int; price_each numeric; title text; english_name text;
+ items jsonb:='[]'; charge jsonb; receipt jsonb;
+begin
+ perform public.assert_madrasa_student_admin(p_actor);
+ if p_action='product' then
+  price_each:=public.madrasa_finance_amount(p_data->>'price');
+  if p_data->>'id' is null then
+   insert into public.canteen_products(name,english,category,price,active)
+   values(trim(p_data->>'name'),nullif(trim(p_data->>'english'),''),trim(p_data->>'category'),price_each,(p_data->>'active')::boolean)
+   returning * into product;
+  else
+   update public.canteen_products set name=trim(p_data->>'name'),english=nullif(trim(p_data->>'english'),''),
+    category=trim(p_data->>'category'),price=price_each,active=(p_data->>'active')::boolean,revision=revision+1
+   where id=(p_data->>'id')::uuid and revision=(p_data->>'revision')::int returning * into product;
+   if not found then raise exception 'Stale product' using errcode='23514';end if;
+  end if;
+  insert into public.audit_logs(actor_uid,action,target) values(p_actor,'canteen.product',product.id::text);
+  return to_jsonb(product);
+ end if;
+ req:=(p_data->>'request_id')::uuid;sid:=(p_data->>'student_id')::uuid;eid:=(p_data->>'enrollment_id')::uuid;
+ if p_action is distinct from 'sale' or req is null or coalesce(jsonb_array_length(p_data->'lines'),0) not between 1 and 40 then
+  raise exception 'Invalid sale' using errcode='23514';end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('canteen:'||req::text,0));
+ select * into sale from public.canteen_sales where request_id=req;
+ if found then
+  if sale.actor<>p_actor or sale.payload<>p_data then raise exception 'Request conflict' using errcode='23505';end if;
+  return jsonb_build_object('id',sale.charge_id,'duplicate',true);
+ end if;
+ perform 1 from public.enrollments where id=eid and student_id=sid for update;
+ if not found then raise exception 'Wrong student' using errcode='23514';end if;
+ for line in select value from jsonb_array_elements(p_data->'lines') loop
+  qty:=(line->>'qty')::int;price_each:=public.madrasa_finance_amount(line->>'price');
+  pid:=(line->>'id')::uuid; title:=trim(line->>'name');english_name:=null;
+  if pid is not null then
+   select * into product from public.canteen_products where id=pid and active for share;
+   if not found or product.price is distinct from price_each or product.revision is distinct from (line->>'revision')::int then
+    raise exception 'Refresh prices' using errcode='23514';end if;
+   title:=product.name;english_name:=product.english;
+  end if;
+  if coalesce(qty,0) not between 1 and 999 or coalesce(length(title),0) not between 1 and 60 or price_each is null then
+   raise exception 'Invalid item' using errcode='23514';end if;
+  total:=total+price_each*qty;
+  items:=items||jsonb_build_object('id',pid,'name',title,'english',english_name,'qty',qty,'price',price_each);
+ end loop;
+ paid:=case when p_data->>'paid'='0' then 0 else public.madrasa_finance_amount(p_data->>'paid') end;
+ if paid is null or paid>total or total is distinct from public.madrasa_finance_amount(p_data->>'total') then
+  raise exception 'Invalid amount' using errcode='23514';end if;
+ charge:=public.manage_madrasa_canteen(p_actor,'charge',jsonb_build_object('enrollment_id',eid,'request_id',req,'amount',total,'note',left((items->0->>'name')||' ×'||(items->0->>'qty')||case when jsonb_array_length(items)>1 then ' +'||(jsonb_array_length(items)-1) else '' end,200)));
+ if charge?'duplicate' then raise exception 'Charge conflict' using errcode='23505';end if;
+ if paid>0 then
+  receipt:=public.manage_madrasa_finance(p_actor,'payment',jsonb_build_object('invoice_id',charge->>'invoice_id','request_id',gen_random_uuid(),'amount',paid,'method',p_data->>'method','reference',p_data->>'reference'));
+ end if;
+ insert into public.canteen_sales values(req,(charge->>'id')::uuid,(receipt->>'id')::uuid,sid,p_actor,p_data,items);
+ return charge;
+end $$;
+revoke all on function public.canteen_pos(text,text,jsonb) from public,anon,authenticated;
+grant execute on function public.canteen_pos(text,text,jsonb) to service_role;
+commit;
+
 -- V6.2: fail closed on missing application relations and exposed views/RPCs.
 -- No student or financial records are modified.
 begin;
 create or replace function public.madrasa_release_health() returns jsonb language sql stable security invoker set search_path='' as $$
- with expected_tables(name) as (select unnest(array['academic_years','audit_logs','auth_rate_limits','auth_sessions','canteen_charges','cash_entries','classes','enrollments','exam_roster','exam_subjects','exams','fee_rates','fee_types','grade_bands','grade_scales','hifz_members','hifz_progress','hifz_revisions','invoices','marks','notices','payments','students','subjects','teachers','users','whatsapp_campaigns','whatsapp_consents','whatsapp_delivery_events','whatsapp_outbox']::text[])),
+ with expected_tables(name) as (select unnest(array['academic_years','audit_logs','auth_rate_limits','auth_sessions','canteen_products','canteen_sales','canteen_charges','cash_entries','classes','enrollments','exam_roster','exam_subjects','exams','fee_rates','fee_types','grade_bands','grade_scales','hifz_members','hifz_progress','hifz_revisions','invoices','marks','notices','payments','students','subjects','teachers','users','whatsapp_campaigns','whatsapp_consents','whatsapp_delivery_events','whatsapp_outbox']::text[])),
  expected_views(name) as (select unnest(array['canteen_charge_history','canteen_monthly_balances','canteen_student_directory','canteen_student_invoices','canteen_student_totals','finance_invoice_balances','hifz_directory','hifz_history']::text[])),
- expected_functions(name) as (select unnest(array['approve_madrasa_user','assert_madrasa_student_admin','change_madrasa_account_status','check_madrasa_original_exam','close_madrasa_session','consume_madrasa_rate_limit','create_madrasa_original_exam','create_madrasa_year','log_madrasa_user_creation','madrasa_finance_amount','madrasa_finance_summary','madrasa_notice_write','madrasa_release_health','madrasa_whatsapp_admin','madrasa_whatsapp_claim','madrasa_whatsapp_consent','madrasa_whatsapp_delivery','madrasa_whatsapp_enqueue','madrasa_whatsapp_finish','manage_madrasa_canteen','manage_madrasa_finance','manage_madrasa_hifz','manage_madrasa_results','open_madrasa_session','original_madrasa_subjects','promote_madrasa_class','protect_exam_maximum','protect_madrasa_exam_roster','record_madrasa_denied','record_madrasa_login','save_madrasa_academic','save_madrasa_marks','save_madrasa_student','set_madrasa_student_photo','set_madrasa_teacher_photo','validate_madrasa_marks']::text[])),
+ expected_functions(name) as (select unnest(array['approve_madrasa_user','assert_madrasa_student_admin','change_madrasa_account_status','check_madrasa_original_exam','close_madrasa_session','consume_madrasa_rate_limit','create_madrasa_original_exam','create_madrasa_year','log_madrasa_user_creation','madrasa_finance_amount','madrasa_finance_summary','madrasa_notice_write','madrasa_release_health','madrasa_whatsapp_admin','madrasa_whatsapp_claim','madrasa_whatsapp_consent','madrasa_whatsapp_delivery','madrasa_whatsapp_enqueue','madrasa_whatsapp_finish','canteen_pos','manage_madrasa_canteen','manage_madrasa_finance','manage_madrasa_hifz','manage_madrasa_results','open_madrasa_session','original_madrasa_subjects','promote_madrasa_class','protect_exam_maximum','protect_madrasa_exam_roster','record_madrasa_denied','record_madrasa_login','save_madrasa_academic','save_madrasa_marks','save_madrasa_student','set_madrasa_student_photo','set_madrasa_teacher_photo','validate_madrasa_marks']::text[])),
  relations as (select c.oid,c.relname,c.relkind,c.relrowsecurity,c.reloptions from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='public'),
  routines as (select p.oid,p.proname from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='public'),
  table_checks as (select not exists(select 1 from expected_tables e left join relations r on r.relname=e.name and r.relkind in ('r','p') where r.oid is null or not r.relrowsecurity or has_table_privilege('anon',r.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') or has_table_privilege('authenticated',r.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')) as ok),

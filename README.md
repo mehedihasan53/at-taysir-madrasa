@@ -101,3 +101,11 @@ V3.1 checks: 106 Node unit tests passed; 109 JS/JSX source/test files parsed. np
 - Backend verifies Firebase session, role, same origin, body size and shared rate limit. SQL RPC rechecks active role, membership, student/enrollment/class/year, date and version. RLS; only service_role can select or execute authorized mutation RPC. Existing Hifz progress rows are preserved; migration rejects duplicate legacy active rows rather than deleting them.
 - Fresh database: supabase/setup_all.sql. Existing V4.2: backup first then supabase/021_hifz.sql. Run 022_verify_hifz_rollback.sql only in a staging project without an active ordinary Admin; test synthetic data rolls back. SQL not executed here.
 - Tests: 181 Node unit tests (163 prior + 18 new), 155 JS/JSX/MJS files and 392 local import paths checked. npm install timed out; build/dev failed because Next.js was unavailable. No live Supabase/Firebase or browser validation performed. Existing legacy Result Generator checksum tests passed. Release is not production-ready until end-to-end verification. No private secrets added. Rotate previously exposed keys before connecting.
+
+## Canteen POS
+
+Existing databases through 027 should apply supabase/029_canteen_pos.sql and then re-run supabase/027_release_verification.sql to include POS in health checks. Fresh installs use setup_all.sql. Run 030_verify_pos_rollback.sql on a disposable test database only. No existing invoices are backfilled.
+
+Admins open /dashboard/canteen and configure each inactive product's price and availability under Manage products & prices. Custom items are one-off. Product popularity is local to this browser. The first search warms a server-only, 20-second active directory index. Selection refreshes enrollment and balance. Phonetic matches are suggestions, so confirm class, ID and roll before posting.
+
+Credit is the default. Payments apply to this sale's monthly invoice. Use Ledger for older debts and corrections. An uncertain sale keeps the same request in tab session storage for Retry. Check the ledger before re-entering a sale after closing a tab. Class reports use the invoice enrollment and billing month. Statements include posted payments for those invoices, including later collections.

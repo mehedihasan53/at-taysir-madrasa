@@ -1,0 +1,226 @@
+.pos,
+.pos-box,
+.pos-layout,
+.pos-find,
+.pos-products,
+.pos-fields {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  align-content: start;
+}
+.pos {
+  color: var(--t);
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.pos :is(h1, h2, h3) {
+  margin: 0;
+  color: var(--gd);
+  line-height: 1.35;
+}
+.pos h1 {
+  font-size: 1.55rem;
+  margin-right: auto;
+}
+.pos h2 {
+  font-size: 1.16rem;
+}
+.pos :is(header, .pos-row, .pos-tabs, .pos-line) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pos :is(.pos-row, .pos-line) {
+  justify-content: space-between;
+}
+.pos-box {
+  border: 1px solid var(--l);
+  border-radius: 16px;
+  padding: clamp(12px, 2cqi, 20px);
+  background: var(--s);
+  grid-template-columns: minmax(0, 1fr);
+}
+.pos :is(input:not([type="checkbox"]), select, button) {
+  font: inherit;
+  color: var(--t);
+  border: 1px solid var(--m);
+  border-radius: 10px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 16px;
+  padding: 7px 11px;
+  min-height: 44px;
+  background: var(--s);
+}
+.pos :is(input:not([type="checkbox"]), select) {
+  width: 100%;
+}
+.pos .pos-row :is(input, select) {
+  width: auto;
+}
+.pos button,
+.pos summary,
+.pos [role="option"] {
+  cursor: pointer;
+}
+.pos button {
+  font-weight: 600;
+}
+.pos :is(a, summary) {
+  color: var(--g);
+  font-weight: 600;
+  padding: 8px 0;
+}
+.pos a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.pos button:hover,
+.pos [aria-selected="true"],
+.pos [role="option"]:hover {
+  background: var(--mist);
+  border-color: var(--g);
+}
+.pos :is(button[aria-pressed="true"], button.pos-primary) {
+  background: var(--gb);
+  color: var(--gt);
+  border-color: var(--gb);
+}
+.pos button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.pos :focus-visible {
+  outline: 3px solid var(--ar);
+  outline-offset: 2px;
+}
+.pos-products {
+  grid-template-columns: repeat(auto-fit, minmax(min(108px, 100%), 1fr));
+  gap: 8px;
+  max-height: 42vh;
+  overflow: auto;
+  padding: 4px;
+}
+.pos-products button {
+  border-color: var(--l);
+  background: var(--mist);
+  text-align: left;
+}
+.pos-products strong,
+.pos small {
+  display: block;
+  color: var(--m);
+  font-size: 0.9rem;
+}
+.pos-products strong {
+  color: var(--ar);
+}
+.pos-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  align-items: end;
+  margin-top: 8px;
+}
+.pos-find {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pos-find small {
+  grid-column: 1/-1;
+}
+.pos-find small:empty {
+  display: none;
+}
+.pos [role="listbox"] {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 100%;
+  width: min(440px, 100cqi - 28px);
+  max-height: 46vh;
+  overflow: auto;
+  z-index: 5;
+  background: var(--s);
+  border: 1px solid var(--l);
+  box-shadow: 0 12px 30px #001f1726;
+  border-radius: 12px;
+}
+.pos [role="option"],
+.pos-record,
+.pos-line {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--l);
+}
+.pos [role="option"] {
+  padding-inline: 12px;
+}
+.pos-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pos-id img {
+  object-fit: cover;
+  border-radius: 50%;
+}
+.pos-line span {
+  flex: 1;
+  min-width: 58px;
+}
+.pos-line button {
+  min-width: 40px;
+}
+.pos-record {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 2fr auto;
+  align-items: center;
+}
+@container (min-width:640px) {
+  .pos-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(310px, 40%);
+    align-items: start;
+  }
+  .pos-find {
+    grid-template-columns: 2fr 1fr 1.4fr;
+  }
+  .pos-find > div:first-child:nth-last-child(3) {
+    grid-column: span 2;
+  }
+}
+@media print {
+  body:has(.pos-report)
+    :is(
+      .pos-report > header,
+      .pos-report > form,
+      .dash-sidebar,
+      .dash-top,
+      .dash-footer,
+      .crumbs,
+      .dash-skip
+    ) {
+    display: none !important;
+  }
+  body:has(.pos-report) :is(.dash-shell, .dash-main, .dash-content) {
+    display: block;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+  }
+  .pos-report,
+  .pos-report .pos-box {
+    display: block;
+    container-type: normal;
+    color: black;
+    background: white;
+    border: 0;
+  }
+  .pos-report :is(h1, h2, h3, a) {
+    color: black;
+    text-decoration: none;
+  }
+  .pos-record {
+    break-inside: avoid;
+  }
+}
