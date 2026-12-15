@@ -49,7 +49,7 @@ Next.js App Router + Firebase Authentication / Admin SDK + Supabase PostgreSQL. 
 - Still pending: bilingual toggle, Result Generator reference integration, fee/payment, notices/WhatsApp, Hifz, automated backups, complete browser/e2e and production testing. Current phase is not fully finished.
 
 ## Backup (optional)
-`node scripts/backup.mjs` uses pg_dump installed locally with secure PGHOST/PGPORT/PGUSER/PGDATABASE/PGPASSWORD variables (Supabase session pooler where necessary). It dumps public schema only, not Storage objects or Firebase Auth. Keep encrypted backups of all three and test restore on a separate database; no automated cloud backup configured. No secret values are packaged.
+`node scripts/backup.mjs` uses pg_dump installed locally with secure PGHOST/PGPORT/PGUSER/PGDATABASE/PGPASSWORD variables (Supabase session pooler where necessary). It dumps public and madrasa_private schemas, not Storage objects or Firebase Auth. Keep encrypted backups of all three and test restore on a separate database; no automated cloud backup configured. No secret values are packaged.
 
 ## V3.0 — বাংলা / English এবং Marks & Results
 
@@ -111,4 +111,6 @@ Admins open /dashboard/canteen and configure each inactive product's price and a
 Credit is the default. Payments apply to this sale's monthly invoice. Use Ledger for older debts and corrections. An uncertain sale keeps the same request in tab session storage for Retry. Check the ledger before re-entering a sale after closing a tab. Class reports use the invoice enrollment and billing month. Statements include posted payments for those invoices, including later collections.
 
 ### Simplified canteen
-For a database already on 029 apply 031_canteen_collection.sql followed by the updated 027_release_verification.sql. Run the rollback fixture 030 only after 031 on a disposable database. Collections allocate oldest first, with one payment per invoice under the same reference. Reports use posted entries and Dhaka transaction dates, not invoice months. The outstanding filter selects students owing today, while closing shows the balance at period end. Class filters apply to the invoice enrollment. PDF pages are rendered locally as images for Bengali shaping.
+For a database already on 029 apply 031_canteen_collection.sql followed by the updated 027_release_verification.sql. Run the rollback fixture 030 only after 031 on a disposable database. Collections allocate oldest first, with one payment per invoice under the same reference. Reports use posted entries and Dhaka transaction dates, not invoice months. The outstanding filter selects students owing today, while closing shows the balance at period end. Class filters apply to the invoice enrollment. PDF text is shaped locally using Hind Siliguri and embedded as vector glyphs with Unicode mappings.
+
+Apply 032_short_student_ids.sql once on existing installations. The private registry reserves each ST number permanently, including after student removal. Keep madrasa_private in backups. Internal UUIDs remain the relationship keys.

@@ -98,3 +98,11 @@ test("Dhaka midnight, opening, closed history and current dues", () => {
     [300, 100, 200, 900],
   );
 });
+
+test("short codes support both digit sets", () => {
+  const rows = [
+    indexStudent({ student_name: "Sample", roll: 12, student_code: "ST-0001" }),
+  ];
+  for (const q of ["ST-0001", "st-০০০১", "0001"])
+    assert.equal(suggestions(rows, q)[0].roll, 12);
+});

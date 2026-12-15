@@ -8,7 +8,7 @@ export async function listStudents(filters){
  const {classes,years}=await getOptions(),year=years.find(y=>y.id===filters.year)||defaultYear(years),classId=classes.some(c=>c.id===filters.class)?filters.class:'',status=studentStatuses.includes(filters.status)?filters.status:'',q=typeof filters.q==='string'?filters.q.trim().slice(0,100):'',by=['name','student_id','guardian_phone'].includes(filters.by)?filters.by:'name',page=pageNumber(filters.page);
  if(!year)return {classes,years,year:null,rows:[],count:0,page:1,classId,status,q,by};
  let query=db().from('enrollments').select('id,roll,status,classes(name),students!inner(id,student_id,name,guardian_phone,status)',{count:'exact'}).eq('academic_year_id',year.id);
- if(classId)query=query.eq('class_id',classId);if(status)query=query.eq('students.status',status);if(q)query=query.ilike('students.'+by,'%'+safeSearch(by==='guardian_phone'?asciiDigits(q).replace(/[\s()-]/g,''):q)+'%');
+ if(classId)query=query.eq('class_id',classId);if(status)query=query.eq('students.status',status);if(q)query=query.ilike('students.'+by,'%'+safeSearch(by==='student_id'?asciiDigits(q):by==='guardian_phone'?asciiDigits(q).replace(/[\s()-]/g,''):q)+'%');
  const result=await query.order('class_id').order('roll').order('id').range((page-1)*PAGE_SIZE,page*PAGE_SIZE-1);if(result.error?.code==='PGRST103'&&page>1)return listStudents({...filters,page:1});const rows=checked(result);return {classes,years,year,rows,count:result.count??0,page,classId,status,q,by};
 }
 export async function dashboardData(owner){

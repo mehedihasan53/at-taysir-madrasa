@@ -1,3 +1,4 @@
+import {asciiDigits as studentDigits} from './student-policy.mjs';
 import 'server-only';
 import {db,checked} from './db';
 import {academicLists} from './academic-data';
@@ -7,7 +8,7 @@ const size=25;
 async function paged(query,page){const r=await query.range((page-1)*size,page*size-1);if(r.error?.code==='PGRST103'&&page>1)return {rows:[],count:r.count??0};return {rows:checked(r),count:r.count??0};}
 export async function hifzOverview(p,admin){const options=await academicLists(),year=options.years.find(y=>y.id===p.year)||defaultYear(options.years),classId=options.classes.some(c=>c.id===p.class)?p.class:'',date=hifzDate(p.date),page=pageNumber(p.page),q=typeof p.q==='string'?p.q.trim().slice(0,100):'',mode=admin&&p.mode==='all'?'all':'members',by=p.by==='id'?'id':'name';
  const base={...options,year,classId,date,page,q,mode,by,rows:[],count:0};if(!year)return base;
- let query=db().from('hifz_directory').select('*',{count:'exact'}).eq('academic_year_id',year.id);if(classId)query=query.eq('class_id',classId);if(mode==='members')query=query.eq('member_status','active');if(q)query=query.ilike(by==='id'?'student_code':'student_name','%'+safeSearch(q)+'%');
+ let query=db().from('hifz_directory').select('*',{count:'exact'}).eq('academic_year_id',year.id);if(classId)query=query.eq('class_id',classId);if(mode==='members')query=query.eq('member_status','active');if(q)query=query.ilike(by==='id'?'student_code':'student_name','%'+safeSearch(by==='id'?studentDigits(q):q)+'%');
  const roster=await paged(query.order('class_id').order('roll').order('enrollment_id'),page),ids=roster.rows.map(s=>s.enrollment_id);
  const records=ids.length?checked(await db().from('hifz_progress').select('id,enrollment_id,details,updated_at').eq('recorded_on',date).eq('status','active').in('enrollment_id',ids)):[];
  const map=new Map(records.map(r=>[r.enrollment_id,r]));
