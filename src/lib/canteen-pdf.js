@@ -1,7 +1,14 @@
 import { textEngine } from "./pdf-text";
 import { PDFDocument, rgb } from "pdf-lib";
 
-export async function downloadPDF({ logo, title, period, generated, lines }) {
+export async function downloadPDF({
+  logo,
+  title,
+  period,
+  generated,
+  lines,
+  filename = "At-Taysir-Canteen.pdf",
+}) {
   const doc = await PDFDocument.create();
   const image = new Image();
   const svg = logo.cloneNode(true);
@@ -82,7 +89,7 @@ export async function downloadPDF({ logo, title, period, generated, lines }) {
   link.href = URL.createObjectURL(
     new Blob([await doc.save()], { type: "application/pdf" }),
   );
-  link.download = "At-Taysir-Canteen.pdf";
+  link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
