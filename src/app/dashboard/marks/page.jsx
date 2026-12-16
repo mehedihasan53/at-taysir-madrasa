@@ -34,8 +34,8 @@ export default async function Page({ searchParams }) {
         ) : klass ? (
           <p>
             <B
-              bn="তালিকা পাওয়া যায়নি। পাতা রিফ্রেশ করুন।"
-              en="Roster unavailable. Reload this page."
+              bn="এই ক্লাসে নম্বর দেওয়ার জন্য কোনো শিক্ষার্থী পাওয়া যায়নি।"
+              en="No eligible roster was found for this class."
             />
           </p>
         ) : null}

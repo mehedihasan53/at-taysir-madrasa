@@ -112,6 +112,35 @@ export async function classResult(examId, classId, admin = false) {
       .maybeSingle()
       .then(checked),
   ]);
+  // Unstarted default exams use current enrollments until the first atomic save.
+  if (
+    klass &&
+    subjects.length &&
+    !roster.length &&
+    exam.status === "active" &&
+    exam.grade_scales?.name === ORIGINAL_SCALE_NAME
+  ) {
+    const enrolled = checked(
+      await db()
+        .from("enrollments")
+        .select(
+          "id,roll,students!inner(id,student_id,name,photo,father,mother)",
+        )
+        .eq("academic_year_id", exam.academic_year_id)
+        .eq("class_id", classId)
+        .eq("status", "active")
+        .eq("students.status", "active")
+        .order("roll")
+        .limit(201),
+    );
+    for (const e of enrolled)
+      roster.push({
+        enrollment_id: e.id,
+        student_name: e.students.name,
+        roll: e.roll,
+        enrollments: { students: e.students },
+      });
+  }
   if (
     !klass ||
     !subjects.length ||

@@ -1,12 +1,10 @@
 "use client";
+import { orderedExams, examName, termIndex } from "@/lib/exam-selection.mjs";
 import { defaultYear } from "@/lib/student-policy.mjs";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { B, useLocale, L } from "./Locale";
-import {
-  originalExamNames,
-  ORIGINAL_SCALE_NAME,
-} from "@/lib/legacy-result-policy.mjs";
+import { ORIGINAL_SCALE_NAME } from "@/lib/legacy-result-policy.mjs";
 const Label = ({ bn, en, children }) => (
   <label>
     <B bn={bn} en={en} />
@@ -105,13 +103,14 @@ export default function ResultSetup({ options: o }) {
     year = defaultYear(years);
   const names = [
     ...new Set([
-      ...o.exams.map((e) => e.name),
-      ...originalExamNames,
-      "৩য় সাময়িক পরীক্ষা",
+      ...o.exams.map((e) => e.name).filter((n) => termIndex(n) < 0),
+
       "অর্ধবার্ষিক পরীক্ষা",
     ]),
   ];
-  const recent = o.exams.filter((e) => ["active", "draft"].includes(e.status));
+  const recent = orderedExams(o.exams).filter((e) =>
+    ["active", "draft"].includes(e.status),
+  );
   const history = o.exams.filter((e) => !recent.includes(e));
   function item(e) {
     const configured = o.configured.filter((c) => c.exam_id === e.id);
@@ -122,7 +121,7 @@ export default function ResultSetup({ options: o }) {
       <article className="exam-row" key={e.id}>
         <div>
           <strong>
-            {e.name} · {e.academic_years?.name}
+            {examName(e.name, pick)} · {e.academic_years?.name}
           </strong>
           <small>
             {{
@@ -218,7 +217,7 @@ export default function ResultSetup({ options: o }) {
         <section className="dash-panel">{recent.map(item)}</section>
       )}
       <details className="dash-panel" open={!recent.length}>
-        <summary>{pick("নতুন পরীক্ষা", "New exam")}</summary>
+        <summary>{pick("অতিরিক্ত পরীক্ষা", "Additional exam")}</summary>
         {years.length ? (
           <form
             className="dash-form exam-create"

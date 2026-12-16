@@ -36,7 +36,10 @@ export default async function Page({ searchParams }) {
           </>
         ) : klass ? (
           <p>
-            <B bn="তালিকা পাওয়া যায়নি।" en="Roster unavailable." />
+            <B
+              bn="এই ক্লাসে এখনো ফলাফল নেই।"
+              en="No results for this class yet."
+            />
           </p>
         ) : null}
       </ResultFilter>

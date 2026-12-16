@@ -21,6 +21,7 @@ export default function StudentSearch({
   students,
   klass,
   onChange,
+  onSelect,
 }) {
   const { pick: p } = useLocale(),
     id = useId(),
@@ -110,6 +111,7 @@ export default function StudentSearch({
     show(false);
     list([]);
     onChange?.(code);
+    onSelect?.(row);
     if (scope) {
       ref.current.value = code;
       ref.current.form.requestSubmit();

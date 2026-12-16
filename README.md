@@ -126,3 +126,11 @@ For existing installations through 032, apply supabase/033_result_corrections.sq
 5. Student profiles use enrollment history and retain admin-only access. Original-template sheets reuse the reference React component and grading code. Parents' names are included only in authorized admin views. Custom scales retain their own configured grading and layout. PDF exports are rendered locally as A4 images, as in the standalone generator. Bulk export creates a ZIP. Allow a new tab for print preview.
 
 Run npm test for grading, rank, access and input checks. Integration testing requires separate non-production credentials. Never point test scripts at an operational database.
+
+## Default exams and daily marks
+
+For existing projects, verify a backup and apply supabase/035_default_exams.sql after the previous migrations through 033. Fresh installs use setup_all.sql. The migration runs inside one transaction. It prepares four terms per active academic year, including future years on activation. Matching original drafts are activated and missing original subject mappings are filled for active classes. Review matching drafts before rollout. Existing custom scales, published exams, archived exams, marks and roster snapshots are preserved. A matching custom or closed exam occupies its term rather than creating a second exam. Disabled classes remain disabled.
+
+The first successful marks save snapshots the eligible students of that class in that exam. Until then the page reads active enrollments ordered by roll. Subsequent changes to enrollment do not rewrite a frozen exam roster. Publishing checks that no enrolled class has been skipped. Use the student mode for one student's subjects or the subject mode for class-wide changes. Save before switching modes. An empty mark remains incomplete and an explicit zero counts as entered.
+
+Run 036_verify_default_exams_rollback.sql only on a disposable database. It exercises duplicate protection, automatic subject setup, roster creation, invalid marks and stale revisions.

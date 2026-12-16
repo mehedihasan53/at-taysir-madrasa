@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useLocale } from "./Locale";
-import { classesFor } from "@/lib/exam-selection.mjs";
+import { classesFor, orderedExams, examName } from "@/lib/exam-selection.mjs";
 
 export default function ResultFilter({
   options,
@@ -16,12 +16,18 @@ export default function ResultFilter({
   const classes = classesFor(options, chosen);
   const changed = chosen !== exam || klass !== classId;
   const marks = path === "/dashboard/marks";
+  function loadMarks(id, c) {
+    if (marks && id && c && (id !== exam || c !== classId))
+      window.location.assign(
+        path + "?" + new URLSearchParams({ exam: id, class: c }),
+      );
+  }
   if (children && options.exams.length === 1 && classes.length === 1 && klass)
     return (
       <>
         <p className="exam-context">
-          {options.exams[0].name} · {options.exams[0].academic_years?.name} ·{" "}
-          {t(classes[0].name)}
+          {examName(options.exams[0].name, p)} ·{" "}
+          {options.exams[0].academic_years?.name} · {t(classes[0].name)}
         </p>
         {children}
       </>
@@ -52,14 +58,15 @@ export default function ResultFilter({
               const list = classesFor(options, id);
               setChosen(id);
               setKlass(list.length === 1 ? list[0].id : "");
+              if (list.length === 1) loadMarks(id, list[0].id);
             }}
           >
             <option value="" disabled>
               {p("পরীক্ষা বাছুন", "Choose exam")}
             </option>
-            {options.exams.map((e) => (
+            {orderedExams(options.exams).map((e) => (
               <option key={e.id} value={e.id}>
-                {e.name} · {e.academic_years?.name}
+                {examName(e.name, p)} · {e.academic_years?.name}
                 {e.status === "published"
                   ? p(" · প্রকাশিত", " · Published")
                   : ""}
@@ -74,7 +81,10 @@ export default function ResultFilter({
             required
             disabled={!chosen}
             value={klass}
-            onChange={(e) => setKlass(e.target.value)}
+            onChange={(e) => {
+              setKlass(e.target.value);
+              loadMarks(chosen, e.target.value);
+            }}
           >
             <option value="" disabled>
               {p("ক্লাস বাছুন", "Choose class")}
@@ -86,13 +96,13 @@ export default function ResultFilter({
             ))}
           </select>
         </label>
-        {(!children || changed) && (
+        {((!marks && !children) || (changed && children)) && (
           <div className="dash-actions">
-            <button className="dash-button primary" disabled={!klass}>
-              {marks
-                ? p("নম্বর দিন", "Enter marks")
-                : p("ফলাফল দেখুন", "View results")}
-            </button>
+            {!marks && (
+              <button className="dash-button primary" disabled={!klass}>
+                {p("ফলাফল দেখুন", "View results")}
+              </button>
+            )}
             {changed && children && (
               <button
                 type="button"
