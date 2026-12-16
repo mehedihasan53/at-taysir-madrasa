@@ -52,8 +52,20 @@ export async function resultChoices(activeOnly = false) {
       .order("name")
       .limit(500)
       .then(checked),
-    db().from("classes").select("id,name").order("sort_order").then(checked),
+    db()
+      .from("classes")
+      .select("id,name,status")
+      .order("sort_order")
+      .then(checked),
   ]);
+  // Marks entry uses the active class directory, even for older partial exam setups.
+  if (activeOnly)
+    return {
+      marksEntry: true,
+      exams,
+      classes: classes.filter((c) => c.status === "active"),
+      pairs: [],
+    };
   const pairs = [];
   for (let offset = 0; ; offset += 500) {
     const page = checked(
@@ -112,6 +124,9 @@ export async function classResult(examId, classId, admin = false) {
       .maybeSingle()
       .then(checked),
   ]);
+  const originalRules =
+    exam.grade_scales?.name === ORIGINAL_SCALE_NAME &&
+    exam.grade_scales?.version === ORIGINAL_SCALE_VERSION;
   // Unstarted default exams use current enrollments until the first atomic save.
   if (
     klass &&
@@ -179,9 +194,6 @@ export async function classResult(examId, classId, admin = false) {
   if (latest.revision !== exam.revision || latest.status !== exam.status)
     throw Error("Exam changed during read; refresh");
   const mapped = subjects.map((s) => ({ ...s, name: s.subjects?.name || "—" }));
-  const originalRules =
-    exam.grade_scales?.name === ORIGINAL_SCALE_NAME &&
-    exam.grade_scales?.version === ORIGINAL_SCALE_VERSION;
   if (originalRules && !originalRulesMatch(mapped, bands, klass.code))
     throw Error("Original exam configuration invalid");
   return {

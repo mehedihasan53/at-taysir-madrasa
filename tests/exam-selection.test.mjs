@@ -66,3 +66,31 @@ test("default exams retain IDs and display in term order in either language", ()
     "Unit Test",
   );
 });
+
+test("Marks entry keeps every active class selectable even with only Nursery mapped", () => {
+  const classes = ["play", "nursery", "1", "2", "3", "4", "5"].map(item);
+  const partial = {
+    marksEntry: true,
+    classes,
+    exams: [item("annual")],
+    pairs: [{ exam_id: "annual", class_id: "nursery" }],
+  };
+  assert.equal(examSelection(partial, {}).klass, null);
+  assert.deepEqual(classesFor(partial, "annual"), classes);
+  for (const c of classes)
+    assert.deepEqual(
+      examSelection(partial, { exam: "annual", class: c.id }).klass,
+      c,
+    );
+  assert.equal(
+    examSelection(partial, { exam: "missing", class: "1" }).klass,
+    null,
+  );
+  assert.equal(
+    examSelection(partial, { exam: "annual", class: "unknown" }).klass,
+    null,
+  );
+  assert.deepEqual(classesFor({ ...partial, marksEntry: false }, "annual"), [
+    item("nursery"),
+  ]);
+});

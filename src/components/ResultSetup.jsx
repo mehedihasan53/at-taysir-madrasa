@@ -187,7 +187,7 @@ export default function ResultSetup({ options: o }) {
         {e.status === "active" && (
           <a
             className="dash-button primary"
-            href={"/dashboard/marks?" + params}
+            href={"/dashboard/marks?exam=" + e.id}
           >
             {pick("নম্বর দিন", "Enter marks")}
           </a>

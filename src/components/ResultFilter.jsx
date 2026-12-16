@@ -22,7 +22,13 @@ export default function ResultFilter({
         path + "?" + new URLSearchParams({ exam: id, class: c }),
       );
   }
-  if (children && options.exams.length === 1 && classes.length === 1 && klass)
+  if (
+    !marks &&
+    children &&
+    options.exams.length === 1 &&
+    classes.length === 1 &&
+    klass
+  )
     return (
       <>
         <p className="exam-context">
@@ -57,8 +63,7 @@ export default function ResultFilter({
               const id = e.target.value;
               const list = classesFor(options, id);
               setChosen(id);
-              setKlass(list.length === 1 ? list[0].id : "");
-              if (list.length === 1) loadMarks(id, list[0].id);
+              setKlass(!marks && list.length === 1 ? list[0].id : "");
             }}
           >
             <option value="" disabled>
