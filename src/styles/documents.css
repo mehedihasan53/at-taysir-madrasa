@@ -1,0 +1,126 @@
+.doc-studio {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  max-width: 1060px;
+}
+.doc-studio nav,
+.doc-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.doc-studio nav a {
+  color: var(--t);
+  padding: 9px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--l);
+  text-decoration: none;
+}
+.doc-studio nav [aria-current] {
+  background: var(--gd);
+  color: var(--s);
+}
+.doc-studio .dash-panel {
+  min-width: 0;
+  display: grid;
+  gap: 20px;
+  padding: clamp(12px, 2.5vw, 24px);
+}
+.doc-studio fieldset {
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 14px;
+}
+.doc-studio label {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.doc-studio select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--t);
+  background: var(--s);
+  border: 1px solid var(--m);
+  border-radius: 8px;
+  padding: 8px;
+  min-height: 44px;
+}
+.doc-studio :disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.doc-studio :focus-visible {
+  outline: 3px solid var(--gd);
+  outline-offset: 3px;
+}
+.doc-proof {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  background: var(--bg);
+  padding: clamp(8px, 2vw, 24px);
+  border-radius: 12px;
+  min-width: 0;
+}
+.doc-actions {
+  justify-content: center;
+}
+.card-proof {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  box-shadow: 0 5px 16px #042f2420;
+  direction: ltr;
+}
+.doc-proof[data-admit="true"] .card-proof {
+  max-width: 700px;
+}
+.doc-actions .dash-button {
+  min-height: 42px;
+}
+@media (max-width: 520px) {
+  .doc-studio nav {
+    gap: 5px;
+  }
+  .doc-studio nav a {
+    flex: 1;
+    text-align: center;
+    padding: 9px 4px;
+    font-size: 14px;
+  }
+  .doc-studio section > .doc-actions span {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+.card-viewport {
+  width: 100%;
+  min-width: 0;
+}
+.card-viewport .card-proof {
+  margin: auto;
+}
+.card-zoom.dash-button {
+  display: none;
+}
+@media (max-width: 760px) {
+  .card-zoom.dash-button {
+    display: inline-flex;
+  }
+  .card-viewport[data-zoom="true"] {
+    overflow: auto;
+  }
+  .card-viewport[data-zoom="true"] .card-proof {
+    min-width: 640px;
+  }
+}
