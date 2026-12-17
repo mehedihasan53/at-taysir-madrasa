@@ -21,7 +21,19 @@ export async function POST(req) {
       p_version: body.version,
     });
     if (error) return dbFailure(error);
-    return NextResponse.json({ version: data, mobile });
+    const saved = await db()
+      .from("institution_settings")
+      .select("head_mobile,version")
+      .eq("singleton", true)
+      .maybeSingle();
+    if (saved.error || !saved.data || !data)
+      return fail("Save not confirmed", 503);
+    if (saved.data.version !== data || saved.data.head_mobile !== mobile)
+      return fail("Settings changed", 409);
+    return NextResponse.json({
+      version: saved.data.version,
+      mobile: saved.data.head_mobile,
+    });
   } catch {
     return fail("Could not save settings", 503);
   }

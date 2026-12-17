@@ -7,6 +7,9 @@ export function validDate(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test
 export function bangladeshToday(now=new Date()){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);}
 const text=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.trim().length<=max&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(v)?v.trim():null;
 export function phone(v){const s=asciiDigits(v).trim().replace(/[\s()-]/g,'');if(/^01[3-9]\d{8}$/.test(s))return '+88'+s;if(/^\+?[1-9]\d{7,14}$/.test(s))return s.startsWith('+')?s:'+'+s;return null;}
+export function enrollmentChanged(enrollment,fields){
+ return !enrollment||fields.class_id!==enrollment.class_id||asciiDigits(fields.roll).trim()!==String(enrollment.roll);
+}
 export function validateEnrollment(b){if(!b||!isUuid(b.class_id)||!isUuid(b.academic_year_id))return null;const raw=asciiDigits(b.roll).trim();const roll=Number(raw);if(!/^\d{1,5}$/.test(raw)||!Number.isInteger(roll)||roll<1||roll>99999)return null;return {class_id:b.class_id,academic_year_id:b.academic_year_id,roll};}
 export const bloodGroups=['A+','A-','B+','B-','AB+','AB-','O+','O-'];
 export function institutionMobile(value){

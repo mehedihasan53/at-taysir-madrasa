@@ -1,35 +1,55 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+
 import { useLocale } from "./Locale";
 import { institutionMobile } from "@/lib/student-policy.mjs";
 export default function InstitutionForm({ contact }) {
   const { pick: p } = useLocale(),
     router = useRouter();
   const [number, setNumber] = useState(contact.head_mobile ?? ""),
+    [savedNumber, setSavedNumber] = useState(contact.head_mobile ?? ""),
     [version, setVersion] = useState(contact.version),
     [state, setState] = useState("idle");
   const busy = state === "busy",
     invalid = institutionMobile(number) === undefined;
+  const dirty = number !== savedNumber;
   async function submit(event) {
     event.preventDefault();
-    if (busy || invalid) return;
+    if (busy) return;
+    const entered = new FormData(event.currentTarget).get("mobile");
+    const mobile = institutionMobile(entered);
+    if (mobile === undefined) {
+      setNumber(entered ?? "");
+      return;
+    }
+    const view = event.nativeEvent.submitter?.value === "cards";
+    if (view && entered === savedNumber) {
+      window.location.assign("/dashboard/cards/id");
+      return;
+    }
     setState("busy");
     try {
       const res = await fetch("/api/institution-settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mobile: number, version }),
+        body: JSON.stringify({ mobile: entered, version }),
       });
       if (!res.ok) {
-        setState(res.status === 409 ? "stale" : "failed");
+        setState(
+          { 403: "denied", 429: "limited", 409: "stale" }[res.status] ||
+            "failed",
+        );
         return;
       }
       const saved = await res.json();
+      if (!saved.version || saved.mobile !== mobile)
+        throw Error("Unconfirmed save");
+      setSavedNumber(saved.mobile ?? "");
       setNumber(saved.mobile ?? "");
       setVersion(saved.version);
       setState("saved");
+      if (view) window.location.assign("/dashboard/cards/id");
     } catch {
       setState("failed");
     }
@@ -42,6 +62,7 @@ export default function InstitutionForm({ contact }) {
           {p("প্রধান শিক্ষকের মোবাইল নম্বর", "Head teacher mobile number")}
           <input
             type="tel"
+            name="mobile"
             value={number}
             autoComplete="off"
             placeholder="01XXXXXXXXX"
@@ -69,11 +90,28 @@ export default function InstitutionForm({ contact }) {
           <button className="dash-button primary" disabled={busy || invalid}>
             {busy ? p("সংরক্ষণ হচ্ছে…", "Saving…") : p("সংরক্ষণ করুন", "Save")}
           </button>
-          <Link href="/dashboard/cards/id" prefetch={false}>
-            {p("পরিচয়পত্র দেখুন", "View ID cards")}
-          </Link>
+          <button
+            type="submit"
+            value="cards"
+            className="dash-button"
+            disabled={busy || invalid}
+          >
+            {dirty
+              ? p("সংরক্ষণ করে কার্ড দেখুন", "Save & view ID cards")
+              : p("পরিচয়পত্র দেখুন", "View ID cards")}
+          </button>
         </div>
       </fieldset>
+      {state === "denied" && (
+        <p role="alert">
+          {p("সেশন ও অনুমতি যাচাই করুন।", "Check your session and permissions.")}
+        </p>
+      )}
+      {state === "limited" && (
+        <p role="alert">
+          {p("এক মিনিট পর আবার চেষ্টা করুন।", "Try again in one minute.")}
+        </p>
+      )}
       {state === "saved" && (
         <p role="status">{p("নম্বর সংরক্ষিত হয়েছে।", "Contact saved.")}</p>
       )}

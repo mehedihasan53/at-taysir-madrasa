@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   institutionMobile,
+  enrollmentChanged,
   bloodGroups,
   validateStudent,
 } from "../src/lib/student-policy.mjs";
@@ -41,4 +42,16 @@ test("institution contact accepts Bengali and international BD numbers or explic
   assert.equal(institutionMobile("  "), null);
   for (const bad of [null, undefined, "01100000000", "017", "+12345678900", []])
     assert.equal(institutionMobile(bad), undefined);
+});
+
+test("blood group edits do not resubmit unchanged class and roll", () => {
+  const current = { class_id: "first", roll: 12 };
+  for (const roll of ["12", "১২"])
+    assert.equal(
+      enrollmentChanged(current, { class_id: "first", roll }),
+      false,
+    );
+  assert.ok(enrollmentChanged(current, { class_id: "second", roll: "12" }));
+  assert.ok(enrollmentChanged(current, { class_id: "first", roll: "13" }));
+  assert.ok(enrollmentChanged(null, {}));
 });
