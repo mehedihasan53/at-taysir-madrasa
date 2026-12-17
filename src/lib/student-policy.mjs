@@ -15,7 +15,9 @@ export const bloodGroups=['A+','A-','B+','B-','AB+','AB-','O+','O-'];
 export function institutionMobile(value){
  if(typeof value!=='string')return undefined;
  if(!value.trim())return null;
- const normalized=phone(value);
+ const clean=value.normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u061c\ufeff]/g,'').replace(/[\u2010-\u2015\u2212]/g,'-');
+ if(!clean.trim())return undefined;
+ const normalized=phone(clean);
  return /^\+8801[3-9][0-9]{8}$/.test(normalized)?normalized:undefined;
 }
 export function validateStudent(b,today=bangladeshToday()){

@@ -1,4 +1,5 @@
 "use client";
+import { saveRequest } from "@/lib/save-request.mjs";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -30,10 +31,9 @@ export default function InstitutionForm({ contact }) {
     }
     setState("busy");
     try {
-      const res = await fetch("/api/institution-settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mobile: entered, version }),
+      const res = await saveRequest("/api/institution-settings", "POST", {
+        mobile: entered,
+        version,
       });
       if (!res.ok) {
         setState(
@@ -55,7 +55,12 @@ export default function InstitutionForm({ contact }) {
     }
   }
   return (
-    <form className="dash-form" onSubmit={submit} style={{ maxWidth: 580 }}>
+    <form
+      method="post"
+      className="dash-form"
+      onSubmit={submit}
+      style={{ maxWidth: 580 }}
+    >
       <fieldset disabled={busy}>
         <legend>{p("শিক্ষার্থী পরিচয়পত্র", "Student ID card")}</legend>
         <label>
@@ -110,6 +115,11 @@ export default function InstitutionForm({ contact }) {
       {state === "limited" && (
         <p role="alert">
           {p("এক মিনিট পর আবার চেষ্টা করুন।", "Try again in one minute.")}
+        </p>
+      )}
+      {dirty && !invalid && state === "idle" && (
+        <p role="status">
+          {p("নম্বরটি এখনো সংরক্ষিত হয়নি।", "Number not saved yet.")}
         </p>
       )}
       {state === "saved" && (

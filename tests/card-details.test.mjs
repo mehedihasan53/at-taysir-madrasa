@@ -55,3 +55,28 @@ test("blood group edits do not resubmit unchanged class and roll", () => {
   assert.ok(enrollmentChanged(current, { class_id: "first", roll: "13" }));
   assert.ok(enrollmentChanged(null, {}));
 });
+
+test("pasted mobile numbers tolerate directional formatting without clearing invalid input", () => {
+  assert.equal(
+    institutionMobile("\u200e+880 1700\u2011000000"),
+    "+8801700000000",
+  );
+  assert.equal(institutionMobile("\u200b"), undefined);
+  assert.equal(institutionMobile("01700000000abc"), undefined);
+});
+
+import { saveRequest } from "../src/lib/save-request.mjs";
+test("save survives navigation and never retries an uncertain write", async (t) => {
+  const send = t.mock.method(globalThis, "fetch", async () => {
+    throw new TypeError("Disconnected");
+  });
+  const warn = t.mock.method(console, "warn", () => {});
+  await assert.rejects(
+    saveRequest("/api/institution-settings", "POST", { mobile: "01700000000" }),
+  );
+  assert.equal(send.mock.callCount(), 1);
+  assert.equal(send.mock.calls[0].arguments[1].keepalive, true);
+  assert.ok(
+    !JSON.stringify(warn.mock.calls[0].arguments).includes("01700000000"),
+  );
+});

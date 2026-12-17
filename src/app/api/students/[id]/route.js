@@ -1,6 +1,7 @@
+import { cardSave } from "@/lib/card-save";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { studentActor, fail, dbFailure, validVersion } from "@/lib/student-api";
+import { fail, dbFailure, validVersion } from "@/lib/student-api";
 import { readSmallJson } from "@/lib/security";
 import {
   isUuid,
@@ -9,9 +10,7 @@ import {
 } from "@/lib/student-policy.mjs";
 export const runtime = "nodejs";
 export async function PATCH(req, { params }) {
-  try {
-    const { user, response } = await studentActor(req);
-    if (response) return response;
+  return cardSave(req, async (user, step) => {
     const { id } = await params;
     if (!isUuid(id)) return fail("শিক্ষার্থী পাওয়া যায়নি।", 404);
     const b = await readSmallJson(req);
@@ -32,6 +31,7 @@ export async function PATCH(req, { params }) {
       enrollment = validateEnrollment(b.enrollment);
       if (!enrollment) return fail("শিক্ষাবর্ষ, ক্লাস ও রোল দিন।", 400);
     } else return fail("Invalid operation", 400);
+    step("rpc");
     const result = await db().rpc("save_student_admission", {
       p_actor: user.firebase_uid,
       p_id: id,
@@ -43,6 +43,7 @@ export async function PATCH(req, { params }) {
     if (result.error) return dbFailure(result.error);
     if (result.data !== id) return fail("সংরক্ষণ নিশ্চিত করা যায়নি।", 503);
     if (data && Object.hasOwn(data, "blood_group")) {
+      step("readback");
       const saved = await db()
         .from("students")
         .select("blood_group")
@@ -54,7 +55,5 @@ export async function PATCH(req, { params }) {
         return fail("রক্তের গ্রুপ মেলেনি। পেজ রিফ্রেশ করে আবার দেখুন।", 409);
     }
     return NextResponse.json({ id: result.data });
-  } catch {
-    return fail("শিক্ষার্থীর তথ্য পরিবর্তন করা যায়নি।", 503);
-  }
+  });
 }
