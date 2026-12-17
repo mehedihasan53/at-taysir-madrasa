@@ -70,6 +70,7 @@ export default function CardStudio({
   classes,
   klass,
   students,
+  institution,
   overflow,
 }) {
   const { pick: p, t, lang } = useLocale(),
@@ -80,11 +81,20 @@ export default function CardStudio({
     [busy, setBusy] = useState(false),
     [count, setCount] = useState(0),
     [error, fail] = useState(false),
-    [zoom, setZoom] = useState(false);
+    [zoom, setZoom] = useState(false),
+    [duplex, setDuplex] = useState(!admit),
+    [back, setBack] = useState(false),
+    [expiry, setExpiry] = useState(year?.end || "");
   const logo = useRef(null);
   const selected = id ? students.filter((r) => r.id === id) : students;
   const student = selected[index] || selected[0];
   const options = {
+    duplex,
+    expiry,
+    institution: institution && {
+      ...institution,
+      address: t(institution.address),
+    },
     admit,
     lang,
     year: year?.name,
@@ -294,6 +304,48 @@ export default function CardStudio({
           </p>
         ) : (
           <>
+            {!admit && (
+              <div className="doc-sides">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={duplex}
+                    disabled={busy}
+                    onChange={(e) => {
+                      setDuplex(e.target.checked);
+                      setBack(false);
+                    }}
+                  />
+                  {p("দুই পাশ", "Double-sided")}
+                </label>
+                {duplex && (
+                  <>
+                    <label>
+                      {p("মেয়াদ শেষ", "Valid until")}
+                      <input
+                        type="date"
+                        required
+                        disabled={busy}
+                        value={expiry}
+                        onChange={(e) => setExpiry(e.target.value)}
+                      />
+                    </label>
+                    <div role="group" aria-label={p("প্রিভিউ", "Preview")}>
+                      {[false, true].map((side) => (
+                        <button
+                          type="button"
+                          key={String(side)}
+                          aria-pressed={back === side}
+                          onClick={() => setBack(side)}
+                        >
+                          {side ? p("পেছন", "Back") : p("সামনে", "Front")}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
             <div className="doc-proof" data-admit={admit}>
               <div
                 key={student.id}
@@ -304,7 +356,7 @@ export default function CardStudio({
                 <Preview
                   key={student.id}
                   student={student}
-                  options={options}
+                  options={{ ...options, back }}
                   failed={() => fail(true)}
                 />
               </div>
@@ -345,10 +397,11 @@ export default function CardStudio({
             <div className="doc-actions">
               <span>
                 {selected.length} {p("টি কার্ড", "card(s)")} · A4 ×{" "}
-                {Math.ceil(selected.length / grid(admit).capacity)}
+                {Math.ceil(selected.length / grid(admit).capacity) *
+                  (duplex ? 2 : 1)}
               </span>
               <button
-                disabled={busy}
+                disabled={busy || (duplex && !expiry)}
                 className="dash-button primary"
                 onClick={() => output(false)}
               >
@@ -357,13 +410,23 @@ export default function CardStudio({
                   : p("PDF ডাউনলোড", "Download PDF")}
               </button>
               <button
-                disabled={busy}
+                disabled={busy || (duplex && !expiry)}
                 className="dash-button"
                 onClick={() => output(true)}
               >
                 {p("প্রিন্ট", "Print")}
               </button>
             </div>
+            {duplex && (
+              <small className="doc-instructions">
+                {!expiry
+                  ? p("মেয়াদ শেষের তারিখ বেছে নিন।", "Choose an expiry date.")
+                  : p(
+                      "প্রিন্ট সেটিংস · A4 · ১০০% · দুই পাশ · লম্বা দিক ধরে উল্টান (Long edge)।",
+                      "A4 · Actual size (100%) · Print on both sides · Flip on long edge.",
+                    )}
+              </small>
+            )}
             {error && (
               <p role="alert">
                 {p(

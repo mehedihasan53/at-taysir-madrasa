@@ -18,7 +18,52 @@ export function grid(admit) {
     },
   };
 }
-export function artwork({ admit, lang, year, exam, klass }, student) {
+// Portrait A4, flip on long edge. Keep empty positions on incomplete sheets.
+export function* placements(count, admit, duplex) {
+  const { slot, capacity, w } = grid(admit);
+  for (let start = 0; start < count; start += capacity) {
+    for (const back of !admit && duplex ? [false, true] : [false]) {
+      for (let i = start; i < Math.min(count, start + capacity); i++) {
+        const [left, top] = slot(i);
+        yield {
+          i,
+          back,
+          newPage: i === start,
+          left: back ? sheet.width - left - w : left,
+          top,
+        };
+      }
+    }
+  }
+}
+function lines(value) {
+  const str = value?.trim().replace(/\s+/g, " ") || "—";
+  const parts = Array.from(
+    new Intl.Segmenter("bn").segment(str),
+    (v) => v.segment,
+  );
+  if (parts.length <= 30) return [str];
+  const mid = Math.ceil(parts.length / 2);
+  let split = mid;
+  for (let i = 0; i <= 6; i++) {
+    if (parts[mid + i] === " ") {
+      split = mid + i;
+      break;
+    }
+    if (parts[mid - i] === " ") {
+      split = mid - i;
+      break;
+    }
+  }
+  return [
+    parts.slice(0, split).join("").trim(),
+    parts.slice(split).join("").trim(),
+  ];
+}
+export function artwork(
+  { admit, lang, year, exam, klass, back, expiry, institution },
+  student,
+) {
   const p = (bn, en) => (lang === "bn" ? bn : en);
   const digits = (n) =>
     lang === "bn"
@@ -60,6 +105,50 @@ export function artwork({ admit, lang, year, exam, klass }, student) {
   const group = p("শ্রেণি", "Class") + "  " + klass;
   box(0, 0, w, h, green);
   box(1, 1, w - 2, h - 2, cream);
+  if (!admit && back) {
+    box(0, 0, w, 33, green);
+    box(0, 32, w, 2, gold);
+    image(8, 3, 27, 27, "logo");
+    text(41, 22, 187, 14, school, white);
+    text(236, 22, 80, 14, student.code, gold);
+    function field(y, label, value) {
+      text(12, y, 82, 12, label, muted);
+      text(99, y, 213, 13, value?.trim() || "—");
+    }
+    field(51, p("পিতা", "Father"), student.father);
+    field(69, p("মাতা", "Mother"), student.mother);
+    field(87, p("অভিভাবক", "Guardian tel."), digits(student.guardian || "—"));
+    const [first, second] = lines(student.address);
+    field(105, p("ঠিকানা", "Address"), first);
+    if (second) text(99, 120, 213, 13, second);
+    box(11, 128, 302, 1, gold);
+    const date = expiry ? digits(expiry.split("-").reverse().join("/")) : "—";
+    text(
+      12,
+      145,
+      student.blood ? 172 : 300,
+      13,
+      p("মেয়াদ শেষ", "Valid until") + "  " + date,
+      green,
+    );
+    if (student.blood)
+      text(
+        190,
+        145,
+        121,
+        13,
+        p("রক্তের গ্রুপ", "Blood") + "  " + student.blood,
+        green,
+      );
+    field(
+      163,
+      p("প্রধান শিক্ষক", "Head teacher"),
+      digits(institution?.head || "—"),
+    );
+    box(0, 174, w, 30, green);
+    text(10, 194, 304, 12, institution?.address || "—", white);
+    return items;
+  }
   if (!admit) {
     box(0, 0, w, 50, green);
     box(0, 49, w, 2, gold);

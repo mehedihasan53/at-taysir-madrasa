@@ -1,6 +1,6 @@
 import { PDFDocument, rgb } from "pdf-lib";
 import { textEngine } from "./pdf-text";
-import { artwork, grid, sheet } from "./document-layout.mjs";
+import { artwork, placements, sheet } from "./document-layout.mjs";
 
 async function raster(doc, source, w, h) {
   const img = new Image();
@@ -38,14 +38,18 @@ export async function documentPDF(options, students, logo, progress) {
     60,
   );
   const font = await textEngine(doc);
-  const { slot, capacity } = grid(options.admit);
+
   const colors = new Map();
   let page;
-  for (const [i, student] of students.entries()) {
-    if (i % capacity === 0)
-      page = doc.addPage([sheet.width * 0.75, sheet.height * 0.75]);
-    const [left, top] = slot(i);
-    for (const item of artwork(options, student)) {
+  for (const { i, back, newPage, left, top } of placements(
+    students.length,
+    options.admit,
+    options.duplex,
+  )) {
+    const student = students[i];
+    if (newPage) page = doc.addPage([sheet.width * 0.75, sheet.height * 0.75]);
+
+    for (const item of artwork({ ...options, back }, student)) {
       const { width, height, fill, source, value, size } = item;
       const x = left + item.x,
         y = top + item.y;
@@ -81,9 +85,8 @@ export async function documentPDF(options, students, logo, progress) {
         font.draw(page, value, x, y, size, color.join(" "), width);
       else page.drawRectangle({ ...bounds, color: rgb(...color) });
     }
-    progress(i + 1);
-    if (!((i + 1) % capacity))
-      await new Promise((resolve) => setTimeout(resolve, 0));
+    if (!options.duplex || back) progress(i + 1);
+    if (newPage) await new Promise((resolve) => setTimeout(resolve, 0));
   }
   font.finish();
   return new Blob([await doc.save()], { type: "application/pdf" });

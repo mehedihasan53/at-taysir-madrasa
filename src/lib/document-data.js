@@ -1,4 +1,27 @@
 import "server-only";
+import { address } from "@/data/content";
+
+async function headContact() {
+  const heads = checked(
+    await db()
+      .from("teachers")
+      .select("phone,designation")
+      .eq("status", "active")
+      .not("phone", "is", null)
+      .order("id")
+      .limit(1000),
+  ).filter((t) =>
+    [
+      "head teacher",
+      "headteacher",
+      "headmaster",
+      "headmistress",
+      "প্রধান শিক্ষক",
+      "প্রধান শিক্ষিকা",
+    ].includes(t.designation?.trim().toLowerCase()),
+  );
+  return heads.length === 1 ? heads[0].phone : null;
+}
 import { db, checked } from "./db";
 import { academicLists } from "./academic-data";
 import { resultChoices } from "./result-data";
@@ -13,6 +36,11 @@ function identity(student, roll, name = student.name) {
     roll,
     photo: photoPath(student.id, student.photo),
   };
+}
+function admitFields(exam) {
+  return exam
+    ? "roll,students!inner(id,student_id,name,photo)"
+    : "roll,students!inner(id,student_id,name,photo,father,mother,guardian_phone,address)";
 }
 async function roster(exam, year, klass) {
   if (exam) {
@@ -35,7 +63,7 @@ async function roster(exam, year, klass) {
   const enrolled = checked(
     await db()
       .from("enrollments")
-      .select("roll,students!inner(id,student_id,name,photo)")
+      .select(admitFields(exam))
       .eq("academic_year_id", year.id)
       .eq("class_id", klass.id)
       .eq("status", "active")
@@ -43,7 +71,16 @@ async function roster(exam, year, klass) {
       .order("roll")
       .limit(201),
   );
-  return enrolled.map((r) => identity(r.students, r.roll));
+  return enrolled.map(({ students: s, roll }) => ({
+    ...identity(s, roll),
+    ...(!exam && {
+      father: s.father,
+      mother: s.mother,
+      guardian: s.guardian_phone,
+      address: s.address,
+      blood: s.blood_group ?? null,
+    }),
+  }));
 }
 export async function documentData(admit, params) {
   let years = [],
@@ -79,7 +116,12 @@ export async function documentData(admit, params) {
       (!params.year
         ? defaultYear(lists.years.filter((y) => y.status === "active"))
         : null);
-    if (chosen) year = { id: chosen.id, name: chosen.name };
+    if (chosen)
+      year = {
+        id: chosen.id,
+        name: chosen.name,
+        end: lists.years.find((y) => y.id === chosen.id).end_date,
+      };
     classes = lists.classes
       .filter((c) => c.status === "active")
       .map(({ id, name }) => ({ id, name }));
@@ -94,6 +136,8 @@ export async function documentData(admit, params) {
     exam,
     classes,
     klass,
+    institution:
+      !admit && rows.length ? { address, head: await headContact() } : null,
     overflow: rows.length > 200,
     students: rows.length > 200 ? [] : rows,
   };

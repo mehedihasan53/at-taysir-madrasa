@@ -124,3 +124,38 @@
     min-width: 640px;
   }
 }
+
+.doc-sides,
+.doc-sides label,
+.doc-sides [role="group"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.doc-sides {
+  justify-content: space-between;
+}
+.doc-sides input[type="date"],
+.doc-sides button {
+  min-height: 42px;
+  background: var(--s);
+  color: var(--t);
+  border: 1px solid var(--m);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font: inherit;
+}
+.doc-sides input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gd);
+}
+.doc-sides button[aria-pressed="true"] {
+  background: var(--gd);
+  color: var(--s);
+}
+.doc-instructions {
+  text-align: center;
+  color: var(--m);
+}
