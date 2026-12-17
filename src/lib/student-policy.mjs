@@ -8,11 +8,20 @@ export function bangladeshToday(now=new Date()){return new Intl.DateTimeFormat('
 const text=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.trim().length<=max&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(v)?v.trim():null;
 export function phone(v){const s=asciiDigits(v).trim().replace(/[\s()-]/g,'');if(/^01[3-9]\d{8}$/.test(s))return '+88'+s;if(/^\+?[1-9]\d{7,14}$/.test(s))return s.startsWith('+')?s:'+'+s;return null;}
 export function validateEnrollment(b){if(!b||!isUuid(b.class_id)||!isUuid(b.academic_year_id))return null;const raw=asciiDigits(b.roll).trim();const roll=Number(raw);if(!/^\d{1,5}$/.test(raw)||!Number.isInteger(roll)||roll<1||roll>99999)return null;return {class_id:b.class_id,academic_year_id:b.academic_year_id,roll};}
+export const bloodGroups=['A+','A-','B+','B-','AB+','AB-','O+','O-'];
+export function institutionMobile(value){
+ if(typeof value!=='string')return undefined;
+ if(!value.trim())return null;
+ const normalized=phone(value);
+ return /^\+8801[3-9][0-9]{8}$/.test(normalized)?normalized:undefined;
+}
 export function validateStudent(b,today=bangladeshToday()){
  if(!b||typeof b!=='object')return null;
  const name=text(b.name,150),father=text(b.father,150),mother=text(b.mother,150),address=text(b.address,700),guardian_phone=phone(b.guardian_phone),whatsapp=b.whatsapp==null||String(b.whatsapp).trim()===''?null:phone(b.whatsapp);
  if(!name||!father||!mother||!address||!guardian_phone||(b.whatsapp&&String(b.whatsapp).trim()&&!whatsapp)||!validDate(b.birth_date)||!validDate(b.admission_date)||b.birth_date>b.admission_date||b.admission_date>today||!studentStatuses.includes(b.status))return null;
- return {name,father,mother,address,guardian_phone,whatsapp,birth_date:b.birth_date,admission_date:b.admission_date,status:b.status};
+ const blood=b.blood_group===''?null:b.blood_group;
+ if(blood!==undefined&&blood!==null&&!bloodGroups.includes(blood))return null;
+ return {...(blood===undefined?{}:{blood_group:blood}),name,father,mother,address,guardian_phone,whatsapp,birth_date:b.birth_date,admission_date:b.admission_date,status:b.status};
 }
 export function validateYear(b){const name=text(b?.name,40);if(!name||!validDate(b.start_date)||!validDate(b.end_date)||b.start_date>b.end_date)return null;return {name,start_date:b.start_date,end_date:b.end_date};}
 export function imageType(bytes){if(bytes.length>=12&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255)return 'image/jpeg';if(bytes.length>=24&&[137,80,78,71,13,10,26,10].every((x,i)=>bytes[i]===x))return 'image/png';if(bytes.length>=16&&String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8,12))==='WEBP')return 'image/webp';return null;}

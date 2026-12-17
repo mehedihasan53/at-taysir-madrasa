@@ -141,3 +141,9 @@ Run 036_verify_default_exams_rollback.sql only on a disposable database. It exer
 - Admin and Super Admin use /dashboard/finance. Set actual fee rates and salaries locally in the forms. No rates or historical payroll are inferred. Set the salary once per teacher/month, then make full or partial payments. The downloadable slip lists posted payments. Voiding a payment in the cash history restores the salary due. A salary obligation cannot be edited after creation in this version.
 - Record donations under income. Select or enter a fund name on income and related spending to track its movement. Names are exact after trimming. Funds are included in the ledger and do not enforce spending limits. Never enter fee receipts, POS payments or payroll again as manual income or expenses.
 - PDF and XLSX summarize the selected Dhaka date range (up to 367 inclusive days). Opening is cumulative posted receipts plus other income less expenses before the start, starting from zero. Closing is opening plus net movement. Voided records are excluded. This is not a bank reconciliation. Fee dues and salary dues show current outstanding amounts across periods.
+
+## ID card details
+
+Existing installations with student admissions and duplex cards apply supabase/040_card_details.sql once before deploying the forms. Fresh installations use setup_all.sql. Only run 041_verify_card_details_rollback.sql on a disposable database.
+
+Admin and Super Admin can choose an optional blood group during admission or editing. Unknown clears the group. Under Administration → Institution settings, save the Bangladesh mobile number approved for printing. Until the first save the existing single head teacher lookup is used. Clearing and saving explicitly suppresses the number. Generate a new duplex PDF after changes. Existing downloaded files remain unchanged.

@@ -14,6 +14,6 @@ export async function PATCH(req,{params}){try{
   if(b.enrollment!=null){enrollment=validateEnrollment(b.enrollment);enrollmentId=b.enrollment.id;if(!enrollment||!isUuid(enrollmentId))return fail('ক্লাস বা রোল সঠিক নয়।',400);}
  }else if(b.mode==='enroll'){enrollment=validateEnrollment(b.enrollment);if(!enrollment)return fail('শিক্ষাবর্ষ, ক্লাস ও রোল দিন।',400);}
  else return fail('Invalid operation',400);
- const result=await db().rpc('save_madrasa_student',{p_actor:user.firebase_uid,p_id:id,p_version:b.version,p_data:data,p_enrollment:enrollment,p_enrollment_id:enrollmentId});
+ const result=await db().rpc('save_student_admission',{p_actor:user.firebase_uid,p_id:id,p_version:b.version,p_data:data,p_enrollment:enrollment,p_enrollment_id:enrollmentId});
  return result.error?dbFailure(result.error):NextResponse.json({id:result.data});
 }catch{return fail('শিক্ষার্থীর তথ্য পরিবর্তন করা যায়নি।',503)}}
